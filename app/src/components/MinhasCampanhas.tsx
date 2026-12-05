@@ -4,6 +4,7 @@ import { supabase } from '../lib/supabase'
 import { useAuth } from '../lib/AuthContext'
 import { fallbackAvatarColor } from '../lib/color'
 import EscolherPersonagem from './EscolherPersonagem'
+import TrocarPersonagem from './TrocarPersonagem'
 import { linkDeConvite } from '../pages/Mesa/mesa'
 import arkanisLogo from '../assets/icons/arkanis-logo.png'
 
@@ -14,6 +15,7 @@ type CampaignItem = {
   invite_code: string
   owner_id: string
   cover_image_url: string | null
+  system: string | null
 }
 
 export default function MinhasCampanhas() {
@@ -25,6 +27,7 @@ export default function MinhasCampanhas() {
   // Campanhas em que tenho personagem; nas outras (como jogador), clicar pede o personagem.
   const [comPersonagem, setComPersonagem] = useState<Set<string>>(new Set())
   const [escolhendo, setEscolhendo] = useState<CampaignItem | null>(null)
+  const [trocando, setTrocando] = useState<CampaignItem | null>(null)
 
   // Excluir campanha (só o mestre): pede o nome pra não apagar sem querer. As fichas dos
   // jogadores continuam deles; os NPCs, cenas, itens e o chat vão junto.
@@ -47,7 +50,7 @@ Digite o nome da campanha pra confirmar:`)
     if (!session) return
     const { data } = await supabase
       .from('campaign_members')
-      .select('campaigns(id, name, description, invite_code, owner_id, cover_image_url)')
+      .select('campaigns(id, name, description, invite_code, owner_id, cover_image_url, system)')
       .eq('user_id', session.user.id)
     setCampaigns((data ?? []).map((row) => row.campaigns as unknown as CampaignItem).filter(Boolean))
     const { data: meus } = await supabase.from('characters').select('campaign_id').eq('user_id', session.user.id).not('campaign_id', 'is', null)
@@ -97,6 +100,20 @@ Digite o nome da campanha pra confirmar:`)
         {campaigns?.map((c) => (
           <div key={c.id} className="character-tile" style={c.cover_image_url ? { backgroundImage: `url(${c.cover_image_url})` } : { backgroundColor: fallbackAvatarColor(c.id) }}>
             {!c.cover_image_url && <img className="character-tile-watermark" src={arkanisLogo} alt="" />}
+            {/* Jogador com personagem na campanha: trocar de personagem (05/12). */}
+            {c.owner_id !== session?.user.id && comPersonagem.has(c.id) && (
+              <div className="character-card-menu" onClick={(e) => e.preventDefault()}>
+                <button type="button" className="character-card-menu-btn" onClick={() => setMenuOpen((id) => (id === c.id ? null : c.id))} aria-label="Opções">•••</button>
+                {menuOpen === c.id && (
+                  <>
+                    <div className="dropdown-backdrop" onClick={() => setMenuOpen(null)} />
+                    <ul className="character-card-dropdown">
+                      <li><button type="button" onClick={() => { setMenuOpen(null); setTrocando(c) }}>Trocar personagem</button></li>
+                    </ul>
+                  </>
+                )}
+              </div>
+            )}
             {/* Só o mestre convida gente pra campanha. */}
             {c.owner_id === session?.user.id && (
             <div className="character-card-menu" onClick={(e) => e.preventDefault()}>
@@ -135,6 +152,9 @@ Digite o nome da campanha pra confirmar:`)
 
       {escolhendo && (
         <EscolherPersonagem janela campanha={escolhendo} voltarPara={`/mesa/${escolhendo.id}`} onFechar={() => setEscolhendo(null)} />
+      )}
+      {trocando && session && (
+        <TrocarPersonagem campanha={trocando} jogador={{ userId: session.user.id, nome: 'Você' }} onTrocou={() => void loadCampaigns()} onFechar={() => setTrocando(null)} />
       )}
     </section>
   )

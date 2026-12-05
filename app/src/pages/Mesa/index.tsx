@@ -6,6 +6,7 @@ import BarraIcones, { BotaoIcone } from './BarraIcones'
 import PainelConfig from './PainelConfig'
 import PainelSessao from './PainelSessao'
 import EscolherPersonagem from '../../components/EscolherPersonagem'
+import TrocarPersonagem from '../../components/TrocarPersonagem'
 import PalcoCena from './PalcoCena'
 import PainelCenas, { CriarPasta } from './PainelCenas'
 import EditorCena from './EditorCena'
@@ -133,6 +134,8 @@ export default function Mesa() {
   const [docEditando, setDocEditando] = useState<string | null>(null)
   const [docLendo, setDocLendo] = useState<Documento | null>(null)
   const [quadroAberto, setQuadroAberto] = useState(false)
+  // Trocar o personagem de um jogador (mestre, janela Usuários).
+  const [trocando, setTrocando] = useState<{ userId: string; nome: string } | null>(null)
   // Camada em que o mestre mexe (27/10): só os objetos dela selecionam e se movem.
   const [camadaAtiva, setCamadaAtiva] = useState<Camada>('token')
   const [susto, setSusto] = useState<SustoDisparado | null>(null)
@@ -1418,6 +1421,7 @@ export default function Mesa() {
                 if (error) return avisar('Não deu pra tirar da campanha.', true)
                 setEstado((e) => (e.tipo === 'pronta' ? { ...e, membros: e.membros.filter((x) => x.userId !== uid) } : e))
               }}
+              onTrocar={(userId, nome) => setTrocando({ userId, nome })}
               onFechar={fechar}
             />
           )
@@ -1655,6 +1659,14 @@ export default function Mesa() {
           />
         )
       })()}
+      {trocando && (
+        <TrocarPersonagem
+          campanha={{ id: campanha.id, name: campanha.name, system: campanha.system }}
+          jogador={trocando}
+          onTrocou={(r) => setEstado((e) => (e.tipo === 'pronta' ? { ...e, membros: e.membros.map((m) => (m.userId === trocando.userId ? { ...m, personagem: r.novo, personagemId: r.novoId } : m)) } : e))}
+          onFechar={() => setTrocando(null)}
+        />
+      )}
       {quadroAberto && (
         <QuadroDePistas
           q={pistas}

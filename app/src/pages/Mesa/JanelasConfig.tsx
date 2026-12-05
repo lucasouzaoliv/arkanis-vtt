@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faClock, faComment, faDice, faFloppyDisk, faFont, faGamepad, faGears, faGlobe, faMagnifyingGlass, faPlus, faRotateLeft, faShieldHalved, faSwatchbook,
-  faTrash, faUpload, faUserMinus, faUsers, faVolumeHigh, faXmarksLines, type IconDefinition,
+  faTrash, faUpload, faUserMinus, faUsers, faRightLeft, faVolumeHigh, faXmarksLines, type IconDefinition,
 } from '@fortawesome/free-solid-svg-icons'
 import Janela, { Campo, CampoCor, Deslizante } from './Janela'
 import { EVENTO_TESTAR_DADOS } from './DadosNaTela'
@@ -504,9 +504,11 @@ export function JanelaMundo({ nome, cor, onSalvar, onFechar }: {
 }
 
 // ---- Usuários (mestre) ----
-export function JanelaUsuarios({ membros, onRemover, onFechar }: {
+export function JanelaUsuarios({ membros, onRemover, onTrocar, onFechar }: {
   membros: { userId: string; papel: 'mestre' | 'jogador'; nomeConta: string; personagem: string | null; fotoConta?: string | null }[]
   onRemover: (userId: string) => void
+  // Trocar o personagem do jogador nesta campanha (05/12).
+  onTrocar?: (userId: string, nome: string) => void
   onFechar: () => void
 }) {
   return (
@@ -519,6 +521,11 @@ export function JanelaUsuarios({ membros, onRemover, onFechar }: {
               <strong>{m.nomeConta}</strong>
               <small>{m.papel === 'mestre' ? 'Mestre do Jogo' : `Jogador${m.personagem ? ` · ${m.personagem}` : ''}`}</small>
             </span>
+            {m.papel !== 'mestre' && onTrocar && (
+              <button type="button" className="combate-icone" title="Trocar personagem" aria-label={`Trocar o personagem de ${m.nomeConta}`} onClick={() => onTrocar(m.userId, m.nomeConta)}>
+                <FontAwesomeIcon icon={faRightLeft} />
+              </button>
+            )}
             {m.papel !== 'mestre' && (
               <button type="button" className="combate-icone" title="Tirar da campanha" aria-label={`Tirar ${m.nomeConta} da campanha`} onClick={() => window.confirm(`Tirar ${m.nomeConta} da campanha? A pessoa pode entrar de novo pelo link de convite.`) && onRemover(m.userId)}>
                 <FontAwesomeIcon icon={faUserMinus} />
