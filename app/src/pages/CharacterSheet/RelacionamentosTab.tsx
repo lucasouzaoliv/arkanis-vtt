@@ -1,4 +1,5 @@
 import { Fragment, useCallback, useEffect, useState, type ChangeEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import { supabase } from '../../lib/supabase'
 import { useAuth } from '../../lib/AuthContext'
 import { nomeSeguro } from '../../lib/nomeDeArquivo'
@@ -337,8 +338,8 @@ export default function RelacionamentosTab({ character, elemento }: { character:
         )}
       </div>
 
-      {adicionando && (
-        <div className="rel-fundo" onClick={() => setAdicionando(false)}>
+      {adicionando && createPortal(
+        <div className="rel-fundo" style={{ '--rel-cor': cor ?? '#c2566f' } as React.CSSProperties} onClick={() => setAdicionando(false)}>
           <div className="rel-janela pequena rel-vidro" role="dialog" aria-label="Adicionar relacionamento" onClick={(e) => e.stopPropagation()}>
             <button type="button" className="rel-fechar" aria-label="Fechar" onClick={() => setAdicionando(false)}>✕</button>
             <h3>Adicionar relacionamento</h3>
@@ -362,9 +363,10 @@ export default function RelacionamentosTab({ character, elemento }: { character:
               <button type="submit" className="rel-botao forte" disabled={!nomeNovo.trim()}>Adicionar</button>
             </form>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
-      {janela}
+      {janela && createPortal(<div className="rel-portal" style={{ '--rel-cor': cor ?? '#c2566f' } as React.CSSProperties}>{janela}</div>, document.body)}
     </div>
   )
 }

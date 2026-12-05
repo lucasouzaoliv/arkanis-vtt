@@ -19644,7 +19644,8 @@ textarea.pista-legenda.editando { min-height: 1.6em; padding: 4px 8px 5px; }
 .rel-coracoes.grande { gap: 4px; justify-content: flex-start; }
 
 /* Janela do relacionamento. */
-.rel-fundo { position: fixed; z-index: 60; inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(0, 0, 0, 0.62); }
+.rel-portal { display: contents; font-family: var(--raleway); color: rgba(255, 255, 255, 0.88); }
+.rel-fundo { --rel-coracao: #ff5a7a; position: fixed; z-index: 5000; font-family: var(--raleway); color: rgba(255, 255, 255, 0.88); inset: 0; display: grid; place-items: center; padding: 20px; background: rgba(0, 0, 0, 0.62); }
 .rel-janela { position: relative; box-sizing: border-box; display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 1.4em; width: min(1040px, 100%); max-height: calc(100vh - 40px); overflow: auto; padding: 1.4em 1.5em; }
 .rel-janela.pequena { display: block; width: min(560px, 100%); }
 .rel-janela h3 { margin: 0 0 0.4em; font-family: 'Keyes', var(--heading); font-size: 20px; color: #fff; }
