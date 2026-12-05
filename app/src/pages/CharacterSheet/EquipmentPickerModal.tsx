@@ -56,7 +56,12 @@ type Item = {
   image_url?: string | null
   /** Item amaldiçoado especial (tabela própria): entra na ficha como cópia. */
   especial?: boolean
+  /** Item que a pessoa criou na própria ficha (custom_item): adicionar de novo cria outra cópia. */
+  daFicha?: boolean
 }
+
+// Suplementos de fã (fonte com slug "homebrew_...") ficam no filtro Homebrew, não nos livros.
+const ehHomebrew = (slug: string | null | undefined) => !!slug?.startsWith('homebrew_')
 
 // Dropdown proprio: o <select> nativo abre a lista branca do sistema, que nao estiliza.
 function Picker({ value, options, onChange }: { value: string; options: string[]; onChange: (v: string) => void }) {
@@ -105,29 +110,28 @@ export default function EquipmentPickerModal({
     setSelectedId(null)
     setCreatingCustom(false)
 
-    // Homebrew nao vive no catalogo global: sao os itens que a propria pessoa criou e que
-    // ficam no jsonb custom_item da ficha dela.
-    if (sourceFilter === 'homebrew') {
-      supabase
+    // Homebrew sao os suplementos de fa do catalogo (fonte "homebrew_...") mais os itens que a
+    // propria pessoa criou, que ficam no jsonb custom_item da ficha dela.
+    const daFicha = sourceFilter !== 'homebrew'
+      ? Promise.resolve([] as Item[])
+      : supabase
         .from('character_inventory')
         .select('id, custom_item')
         .eq('character_id', characterId)
         .not('custom_item', 'is', null)
-        .then(({ data }) => setItems(
-          (data ?? [])
-            .filter((r: any) => (r.custom_item?.type ?? 'geral') === category)
-            .map((r: any) => ({
-              id: r.id,
-              name: r.custom_item.name,
-              description: r.custom_item.description ?? null,
-              category: r.custom_item.category ?? null,
-              spaces: r.custom_item.spaces ?? null,
-              type: (r.custom_item.type ?? 'geral') as EquipmentType,
-              stats: r.custom_item.stats ?? {},
-            })),
-        ))
-      return
-    }
+        .then(({ data }) => (data ?? [])
+          .filter((r: any) => (r.custom_item?.type ?? 'geral') === category)
+          .map((r: any): Item => ({
+            id: r.id,
+            name: r.custom_item.name,
+            description: r.custom_item.description ?? null,
+            category: r.custom_item.category ?? null,
+            spaces: r.custom_item.spaces ?? null,
+            type: (r.custom_item.type ?? 'geral') as EquipmentType,
+            stats: r.custom_item.stats ?? {},
+            image_url: r.custom_item.image_url ?? null,
+            daFicha: true,
+          })))
 
     const catalogo = supabase
       .from('equipment_items')
@@ -168,14 +172,15 @@ export default function EquipmentPickerModal({
         })))
 
     let ativo = true
-    Promise.all([catalogo, especiais]).then(([a, b]) => {
-      if (ativo) setItems([...a, ...b].sort((x, y) => x.name.localeCompare(y.name, 'pt-BR')))
+    Promise.all([catalogo, especiais, daFicha]).then(([a, b, c]) => {
+      if (ativo) setItems([...a, ...b, ...c].sort((x, y) => x.name.localeCompare(y.name, 'pt-BR')))
     })
     return () => { ativo = false }
   }, [category, sourceFilter, characterId])
 
   function matchesSource(item: Item): boolean {
-    if (sourceFilter === 'todos' || sourceFilter === 'homebrew') return true
+    if (sourceFilter === 'homebrew') return item.daFicha === true || ehHomebrew(item.sourceSlug)
+    if (sourceFilter === 'todos') return true
     if (!item.sourceSlug) return true
     if (sourceFilter === 'base') return item.sourceSlug === 'ordem_paranormal'
     if (sourceFilter === 'sobrevivendo') return item.sourceSlug === 'sobrevivendo_ao_horror'
@@ -201,7 +206,7 @@ export default function EquipmentPickerModal({
   function submitCatalogItem() {
     if (!selectedItem) return
     // Item homebrew ja existe como copia na ficha: adicionar de novo cria outra copia.
-    if (sourceFilter === 'homebrew') {
+    if (selectedItem.daFicha) {
       onAdd({
         kind: 'custom',
         name: selectedItem.name,
@@ -210,6 +215,7 @@ export default function EquipmentPickerModal({
         spaces: selectedItem.spaces ?? 0,
         description: selectedItem.description ?? '',
         stats: selectedItem.stats,
+        image_url: selectedItem.image_url ?? null,
       })
       return
     }

@@ -13,6 +13,7 @@ import ProgressaoTab from './ProgressaoTab'
 import AfinidadeTab from './AfinidadeTab'
 import InterludioTab from './InterludioTab'
 import RegrasExtrasTab from './RegrasExtrasTab'
+import RelacionamentosTab from './RelacionamentosTab'
 import ConfiguracoesPanel from './ConfiguracoesPanel'
 import HistoricoRolagens from './HistoricoRolagens'
 import bgPadrao from '../../assets/backgrounds/bg-padrao.webp'
@@ -56,6 +57,8 @@ export type CharacterRecord = {
   op2?: unknown
   temp_pv_tipos?: string[] | null
   resistencias_extras?: unknown
+  // Perfil que o jogador preenche pra quem se relaciona com o personagem (aba Relacionamentos).
+  perfil_relacionamento?: unknown
   max_pv_override: number | null
   pv_death_marks: number
   current_sanity: number | null
@@ -102,7 +105,7 @@ export type CharacterRecord = {
   } | null
 }
 
-const TABS = ['Agente', 'Arquivos', 'Afinidade', 'Progressão', 'Interlúdio', 'Regras Extras'] as const
+const TABS = ['Agente', 'Arquivos', 'Afinidade', 'Progressão', 'Interlúdio', 'Regras Extras', 'Relacionamentos'] as const
 
 const ELEMENTO_NOMES: Record<string, string> = {
   sangue: 'Sangue',
@@ -272,6 +275,7 @@ export default function CharacterSheet() {
         <InterludioTab character={character} onUpdated={() => setRefreshKey((k) => k + 1)} />
       )}
       {tab === 'Regras Extras' && <RegrasExtrasTab elemento={elemento} />}
+      {tab === 'Relacionamentos' && <RelacionamentosTab character={character} elemento={elemento} />}
     </main>
     </FichaAoVivo>
   )
