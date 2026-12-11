@@ -19732,3 +19732,17 @@ input.rel-nome-grande:hover, input.rel-nome-grande:focus { border-color: rgba(25
 .trocar-aviso { margin: 0.8em 0 0; color: var(--text-dim); font-size: 0.9em; }
 .trocar-erro { margin: 0.8em 0 0; color: #ff8a80; }
 .trocar-personagem .modal-actions { flex-wrap: wrap; }
+
+/* Criar Personagem > Da Biblioteca: a grade rola dentro da janela em vez de estourar a tela. */
+.janela-form .biblioteca {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.janela-form .biblioteca-grade {
+  flex: none;
+  max-height: calc(100vh - 340px);
+  min-height: 160px;
+}
