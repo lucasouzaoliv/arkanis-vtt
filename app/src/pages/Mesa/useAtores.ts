@@ -78,18 +78,22 @@ export function useAtores(campanhaId: string | undefined) {
   }, [carregarApoio])
 
   // NPC: uma ficha completa de Ordem Paranormal do mestre, sem as 5 etapas de criação (12.7).
-  const criarNPC = useCallback(async (mestreId: string, nome: string, pastaId: string | null, sistemaId = 'ordem_paranormal') => {
+  const criarNPC = useCallback(async (mestreId: string, nome: string, pastaId: string | null, sistemaId = 'ordem_paranormal', tokenUrl: string | null = null) => {
     if (!campanhaId) return null
     const { data: ficha } = await supabase
       .from('characters')
       // OP2: ficha vazia de Contos da Vigília (o playtest mais novo), Executor; o mestre ajusta na ficha.
-      .insert(sistemaId === ID_OP2
-        ? (() => { const n = fichaVazia('contos', 'executor'); return { user_id: mestreId, campaign_id: campanhaId, name: nome, npc: true, system: ID_OP2, current_pv: n.pv, max_pv_override: n.pv, current_pd: n.pd, op2: n.op2 } as Record<string, unknown> })()
-        : { user_id: mestreId, campaign_id: campanhaId, name: nome, npc: true, system: 'ordem_paranormal' })
+      .insert({
+        ...(sistemaId === ID_OP2
+          ? (() => { const n = fichaVazia('contos', 'executor'); return { user_id: mestreId, campaign_id: campanhaId, name: nome, npc: true, system: ID_OP2, current_pv: n.pv, max_pv_override: n.pv, current_pd: n.pd, op2: n.op2 } as Record<string, unknown> })()
+          : { user_id: mestreId, campaign_id: campanhaId, name: nome, npc: true, system: 'ordem_paranormal' }),
+        // Da Biblioteca: a foto da ficha é o próprio token.
+        ...(tokenUrl ? { avatar_url: tokenUrl } : {}),
+      })
       .select('id')
       .single()
     if (!ficha) return null
-    return inserir({ campaign_id: campanhaId, tipo: 'npc', character_id: ficha.id, name: nome, folder_id: pastaId })
+    return inserir({ campaign_id: campanhaId, tipo: 'npc', character_id: ficha.id, name: nome, folder_id: pastaId, ...(tokenUrl ? { token_url: tokenUrl } : {}) })
   }, [campanhaId, inserir])
 
   const criarAmeaca = useCallback(async (c: CriaturaResumo & { pv_maximo?: number | null }, pastaId: string | null) => {

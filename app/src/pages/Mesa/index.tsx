@@ -729,6 +729,14 @@ export default function Mesa() {
     if (novo) abrirFicha(novo.id)
   }
 
+  // Personagem da Biblioteca de Tokens: NPC já com o nome e o token (não abre a ficha, pra dar pra adicionar vários).
+  async function criarNPCDaBiblioteca(nome: string, url: string, pasta: string | null) {
+    setCriandoAtor(null)
+    if (!userId) return
+    const novo = await atores.criarNPC(userId, nome, pasta, pronta?.campanha.system, url)
+    avisar(novo ? `${nome} entrou na aba Personagens.` : 'Não deu pra criar o personagem.', true)
+  }
+
   // ---- Combate (12.4) ----
 
   const meusPersonagensIds = eu?.personagemId ? [eu.personagemId] : []
@@ -1277,6 +1285,7 @@ export default function Mesa() {
           pastas={atores.pastas}
           pastaInicial={criandoAtor.pasta}
           onCriarNPC={criarNPC}
+          onCriarDaBiblioteca={criarNPCDaBiblioteca}
           onCriarHomebrew={criarHomebrewNaAba}
           onCriarAmeaca={async (c, pasta) => { setCriandoAtor(null); const novo = await atores.criarAmeaca(c, pasta); if (novo) abrirFicha(novo.id) }}
           onFechar={() => setCriandoAtor(null)}

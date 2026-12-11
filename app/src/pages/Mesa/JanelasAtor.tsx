@@ -6,7 +6,7 @@ import MenuContexto, { type ItemMenu } from './MenuContexto'
 import { supabase } from '../../lib/supabase'
 import Janela, { Campo } from './Janela'
 import FichaAmeaca from './FichaAmeaca'
-import JanelaBiblioteca from './JanelaBiblioteca'
+import JanelaBiblioteca, { BuscaBiblioteca } from './JanelaBiblioteca'
 import { agruparVariacoes, NIVEIS, nomeDoArquivo, ROTULO_TIPO, type Ator, type NivelAcesso, type PastaDeVariacao, type Variacao } from './atores'
 import { pastasEmLista, type Pasta } from './cenas'
 import type { CriaturaResumo } from './useAtores'
@@ -14,16 +14,18 @@ import type { Rolagem } from './chat'
 import type { Alvo, AtaqueDaAcao } from './mira'
 
 // Criar Personagem (12.7): pra Ordem Paranormal só NPC e Ameaça/Monstro.
-export function CriarPersonagem({ pastas, pastaInicial, onCriarNPC, onCriarAmeaca, onCriarHomebrew, onFechar }: {
+export function CriarPersonagem({ pastas, pastaInicial, onCriarNPC, onCriarDaBiblioteca, onCriarAmeaca, onCriarHomebrew, onFechar }: {
   pastas: Pasta[]
   pastaInicial: string | null
   onCriarNPC: (nome: string, pasta: string | null) => void
+  // Personagem pronto da Biblioteca de Tokens: já nasce com o nome e o token dele.
+  onCriarDaBiblioteca: (nome: string, url: string, pasta: string | null) => void
   onCriarAmeaca: (c: CriaturaResumo & { pv_maximo: number | null }, pasta: string | null) => void
   // Ameaça que não está no bestiário: abre o editor de Homebrew.
   onCriarHomebrew: (pasta: string | null) => void
   onFechar: () => void
 }) {
-  const [tipo, setTipo] = useState<'npc' | 'ameaca'>('npc')
+  const [tipo, setTipo] = useState<'npc' | 'ameaca' | 'biblioteca'>('npc')
   const [nome, setNome] = useState('')
   const [pasta, setPasta] = useState(pastaInicial ?? '')
   const [busca, setBusca] = useState('')
@@ -50,18 +52,25 @@ export function CriarPersonagem({ pastas, pastaInicial, onCriarNPC, onCriarAmeac
   }
 
   return (
-    <Janela titulo="Criar Personagem" icone={faUser} largura={440} onFechar={onFechar}>
+    <Janela titulo="Criar Personagem" icone={faUser} largura={tipo === 'biblioteca' ? 620 : 440} onFechar={onFechar}>
       <div className="janela-form">
         <div className="criar-personagem-tipos" role="radiogroup" aria-label="Tipo">
-          {(['npc', 'ameaca'] as const).map((t) => (
+          {(['npc', 'biblioteca', 'ameaca'] as const).map((t) => (
             <label key={t} className={`criar-personagem-tipo${tipo === t ? ' ativo' : ''}`}>
               <input type="radio" checked={tipo === t} onChange={() => setTipo(t)} />
-              <FontAwesomeIcon icon={t === 'npc' ? faUser : faSkull} /> {ROTULO_TIPO[t]}
+              <FontAwesomeIcon icon={t === 'npc' ? faUser : t === 'biblioteca' ? faBookOpen : faSkull} /> {t === 'biblioteca' ? 'Da Biblioteca' : ROTULO_TIPO[t]}
             </label>
           ))}
         </div>
 
-        {tipo === 'npc' ? (
+        {tipo === 'biblioteca' ? (
+          <BuscaBiblioteca
+            dica="Clique num personagem pra criar o NPC já com o nome e o token dele."
+            tags={['personagem', 'humano']}
+            arrastavel={false}
+            onEscolher={(t, url) => onCriarDaBiblioteca(t.nome, url, pasta || null)}
+          />
+        ) : tipo === 'npc' ? (
           <Campo rotulo="Nome">
             <input autoFocus value={nome} placeholder="Novo NPC" aria-label="Nome" onChange={(e) => setNome(e.target.value)} />
           </Campo>
@@ -95,9 +104,11 @@ export function CriarPersonagem({ pastas, pastaInicial, onCriarNPC, onCriarAmeac
           </select>
         </Campo>
 
-        <button type="button" className="janela-botao" disabled={tipo === 'ameaca' && !escolhida} onClick={criar}>
-          <FontAwesomeIcon icon={faCheck} /> Criar Personagem
-        </button>
+        {tipo !== 'biblioteca' && (
+          <button type="button" className="janela-botao" disabled={tipo === 'ameaca' && !escolhida} onClick={criar}>
+            <FontAwesomeIcon icon={faCheck} /> Criar Personagem
+          </button>
+        )}
       </div>
     </Janela>
   )
