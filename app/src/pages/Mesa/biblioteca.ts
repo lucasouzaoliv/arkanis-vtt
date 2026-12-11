@@ -3,7 +3,7 @@
 // "mulher", "homem", "monstro", "sangue". Regras puras, testadas.
 
 export type TokenBiblioteca = {
-  id: string // código de 3 dígitos
+  id: string // código (3 dígitos; os de 1000 pra cima têm 4)
   nome: string
   colecao: string
   grupo: string | null
@@ -82,7 +82,7 @@ export function filtrarBiblioteca(lista: TokenBiblioteca[], busca: string, colec
   return base.filter((t) => {
     const palavras = textoDe(t).split(/[^a-z0-9-]+/)
     return termos.every((termo) => {
-      const codigo = /^#?(\d{1,3})$/.exec(termo)
+      const codigo = /^#?(\d{1,4})$/.exec(termo)
       if (codigo) return Number(t.id) === Number(codigo[1])
       return parentesDe(termo).some((p) => palavras.some((w) => w.startsWith(p)))
     })

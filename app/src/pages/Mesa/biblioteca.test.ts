@@ -89,3 +89,29 @@ describe('famílias de itens', () => {
     expect(buscaInicialDoItem('Pé de Cabra')).toBe('cabra')
   })
 })
+
+import indiceBruto from '../../../public/biblioteca/indice.json?raw'
+
+describe('Personagens da Wiki na Biblioteca (05/12)', () => {
+  const real = JSON.parse(indiceBruto) as TokenBiblioteca[]
+  const wiki = real.filter((x) => x.colecao === 'Personagens da Wiki')
+
+  it('tem os 325 personagens, com código único e sem repetir nome', () => {
+    expect(wiki).toHaveLength(325)
+    expect(new Set(real.map((x) => x.id)).size).toBe(real.length)
+    expect(new Set(wiki.map((x) => x.nome)).size).toBe(wiki.length)
+  })
+
+  it('acha pelo nome completo, sem acento, e pela campanha', () => {
+    expect(filtrarBiblioteca(real, 'luan magal benza').map((x) => x.nome)).toEqual(['Luan Magal Benza'])
+    expect(filtrarBiblioteca(real, 'donisvaldo magal').map((x) => x.nome)).toEqual(['Donisvaldo Magal Benza'])
+    expect(filtrarBiblioteca(real, 'abraao strach').map((x) => x.nome)).toEqual(['Abraão Strach'])
+    expect(filtrarBiblioteca(real, 'hexatombe', 'Personagens da Wiki').length).toBeGreaterThan(20)
+  })
+
+  it('o código de 4 dígitos também procura', () => {
+    const ultimo = real[real.length - 1]
+    expect(Number(ultimo.id)).toBeGreaterThan(999)
+    expect(filtrarBiblioteca(real, `#${ultimo.id}`).map((x) => x.id)).toEqual([ultimo.id])
+  })
+})
