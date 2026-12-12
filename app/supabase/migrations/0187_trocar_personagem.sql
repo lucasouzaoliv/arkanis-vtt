@@ -87,7 +87,7 @@ begin
   from character_skills where character_id = p_source_id;
 
   create temporary table if not exists _inv_map_npc (old_id uuid primary key, new_id uuid not null) on commit drop;
-  delete from _inv_map_npc;
+  delete from _inv_map_npc where true;
   insert into _inv_map_npc (old_id, new_id)
   select id, gen_random_uuid() from character_inventory where character_id = p_source_id;
 
