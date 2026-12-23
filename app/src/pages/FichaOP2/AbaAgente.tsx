@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { supabase } from '../../lib/supabase'
+import { subirArquivo } from '../../lib/arquivos'
 import { useAuth } from '../../lib/AuthContext'
 import { recordRoll } from '../../lib/rollHistory'
 import { nomeSeguro } from '../../lib/nomeDeArquivo'
@@ -163,8 +163,8 @@ export default function AbaAgente({ personagem, ficha }: { personagem: Personage
     const file = escolhido ? await recortarImagem(escolhido, { proporcao: 'quadrado', titulo: 'Foto do personagem' }) : null
     if (!file || !session) return
     const caminho = `${session.user.id}/${Date.now()}-${nomeSeguro(file.name)}`
-    const { error } = await supabase.storage.from('character_photos').upload(caminho, file, { upsert: true })
-    if (!error) mudarColunas({ avatar_url: supabase.storage.from('character_photos').getPublicUrl(caminho).data.publicUrl })
+    const { url: enviada, error } = await subirArquivo('character_photos', caminho, file)
+    if (!error) mudarColunas({ avatar_url: enviada })
   }
 
   function rolar(l: LinhaDePericia) {

@@ -37,6 +37,12 @@ export type Cena = {
   luminosity: number
   saturation: number
   shadows: number
+  // Névoa de guerra: ligada, os personagens revelam andando, até onde enxergam (quadrados).
+  nevoa: boolean
+  nevoa_auto: boolean
+  nevoa_alcance: number
+  // Imagem pequena do fundo, pro painel de Cenas.
+  miniatura_url: string | null
   created_at: string
 }
 
@@ -76,7 +82,7 @@ export function rgbDe(hex: string | null | undefined): string | null {
 export const CAMPOS_EDITAVEIS = [
   'name', 'folder_id', 'show_in_nav', 'visibility', 'visible_to', 'background_url', 'background_color',
   'grid_type', 'grid_size', 'grid_colunas', 'grid_linhas', 'grid_distance', 'grid_units', 'grid_style', 'grid_thickness', 'grid_color', 'grid_opacity',
-  'darkness', 'weather', 'weather_cor', 'filtro_cor', 'filtro_intensidade', 'luminosity', 'saturation', 'shadows',
+  'darkness', 'weather', 'weather_cor', 'filtro_cor', 'filtro_intensidade', 'luminosity', 'saturation', 'shadows', 'nevoa', 'nevoa_auto', 'nevoa_alcance',
 ] as const
 
 export type CamposCena = Pick<Cena, (typeof CAMPOS_EDITAVEIS)[number]>
@@ -86,8 +92,8 @@ export function camposDaCena(c: Cena): CamposCena {
 }
 
 // Cópia pro "Duplicar": mesmos campos, nome com "(cópia)".
-export function copiaDaCena(c: Cena): CamposCena & { campaign_id: string } {
-  return { ...camposDaCena(c), campaign_id: c.campaign_id, name: `${c.name} (cópia)` }
+export function copiaDaCena(c: Cena): CamposCena & { campaign_id: string; miniatura_url: string | null } {
+  return { ...camposDaCena(c), campaign_id: c.campaign_id, miniatura_url: c.miniatura_url, name: `${c.name} (cópia)` }
 }
 
 // Itens que moram em pastas (cenas, personagens…).

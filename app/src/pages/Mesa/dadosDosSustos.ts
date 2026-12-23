@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react'
 import type { RealtimeChannel } from '@supabase/supabase-js'
 import { supabase } from '../../lib/supabase'
+import { subirArquivo } from '../../lib/arquivos'
 import { efeitosMudos, lerVolumes } from './volumesDoUsuario'
 
 export type Efeito = 'pulo' | 'zoom' | 'piscar'
@@ -52,9 +53,9 @@ export async function enviarArquivoDeSusto(arquivo: File): Promise<{ url: string
   const { data: u } = await supabase.auth.getUser()
   if (!u.user) return { url: null, erro: 'Entre na sua conta.' }
   const caminho = `${u.user.id}/${Date.now()}-${arquivo.name.replace(/[^\w.-]/g, '_')}`
-  const { error } = await supabase.storage.from('sustos').upload(caminho, arquivo)
+  const { url: enviada, error } = await subirArquivo('sustos', caminho, arquivo)
   if (error) return { url: null, erro: erroDe(error) }
-  return { url: supabase.storage.from('sustos').getPublicUrl(caminho).data.publicUrl, erro: null }
+  return { url: enviada, erro: null }
 }
 
 // ---- Ao vivo ----

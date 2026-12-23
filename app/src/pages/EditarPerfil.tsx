@@ -3,6 +3,7 @@ import { nomeSeguro } from '../lib/nomeDeArquivo'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { subirArquivo } from '../lib/arquivos'
 import { useAuth } from '../lib/AuthContext'
 import { hexToRgba } from '../lib/color'
 
@@ -49,9 +50,9 @@ export default function EditarPerfil() {
 
   async function uploadTo(bucket: 'avatars' | 'banners', file: File): Promise<string> {
     const path = `${session!.user.id}/${Date.now()}-${nomeSeguro(file.name)}`
-    const { error: uploadError } = await supabase.storage.from(bucket).upload(path, file, { upsert: true })
+    const { url: enviada, error: uploadError } = await subirArquivo(bucket, path, file)
     if (uploadError) throw uploadError
-    return supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl
+    return enviada
   }
 
   async function handleAvatarChange(e: ChangeEvent<HTMLInputElement>) {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { subirArquivo } from '../../lib/arquivos'
 import { juntarMensagem, linkificar, sanitizarHtml, type Mensagem, type ModoEnvio } from './chat'
 
 const CAMPOS = 'id, campaign_id, user_id, character_id, modo, autor_nome, autor_foto, conteudo, rolagem, acao, destacada, revelada, created_at'
@@ -104,7 +105,7 @@ export function useChat(campanhaId: string | undefined) {
 // Imagem colada, arrastada ou escolhida no chat vai pro bucket e volta como URL pública.
 export async function enviarImagemDoChat(userId: string, arquivo: File): Promise<string | null> {
   const caminho = `${userId}/${Date.now()}-${arquivo.name.replace(/[^\w.-]/g, '_') || 'imagem.png'}`
-  const { error } = await supabase.storage.from('chat_images').upload(caminho, arquivo)
+  const { url: enviada, error } = await subirArquivo('chat_images', caminho, arquivo)
   if (error) return null
-  return supabase.storage.from('chat_images').getPublicUrl(caminho).data.publicUrl
+  return enviada
 }

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../../lib/supabase'
+import { subirArquivo } from '../../lib/arquivos'
 import { useAuth } from '../../lib/AuthContext'
 import BarraIcones, { BotaoIcone } from './BarraIcones'
 import PainelConfig from './PainelConfig'
@@ -11,6 +12,8 @@ import PalcoCena from './PalcoCena'
 import PainelCenas, { CriarPasta } from './PainelCenas'
 import EditorCena from './EditorCena'
 import { enviarImagemDaCena, useCenas } from './useCenas'
+import { useMiniaturas } from './useMiniaturas'
+import { baixarBackup } from '../../lib/backup'
 import { useObjetos, type Ping } from './useObjetos'
 import { useDesenhos } from './useDesenhos'
 import { useSons } from './useSons'
@@ -82,6 +85,7 @@ import {
   CATEGORIAS_ESQUERDA,
   FERRAMENTAS,
   ACOES_ESQUERDA,
+  CATEGORIAS_DO_MESTRE,
   AJUDA_FERRAMENTA,
   comFichasDadas,
   corDaPessoa,
@@ -208,6 +212,7 @@ export default function Mesa() {
   const [modoEscolhido, setModoEscolhido] = useState<ModoEnvio | null>(null)
   const [destaqueFechado, setDestaqueFechado] = useState<string | null>(null)
   const cenas = useCenas(pronta?.campanha.id, pronta?.campanha.active_scene_id ?? null)
+  useMiniaturas(!!pronta && pronta.campanha.owner_id === userId && aba === 'cenas', userId, cenas.cenas, cenas.salvarCena)
   const [editandoCena, setEditandoCena] = useState<string | null>(null)
   const [pings, setPings] = useState<Ping[]>([])
   const [focoPing, setFocoPing] = useState<Ping | null>(null)
@@ -245,6 +250,8 @@ export default function Mesa() {
   const [pedidoPaletaSom, setPedidoPaletaSom] = useState(0)
   const [pedidoLimparSom, setPedidoLimparSom] = useState(0)
   const [pedidoLimparEscuridao, setPedidoLimparEscuridao] = useState(0)
+  const [pedidoConfigNevoa, setPedidoConfigNevoa] = useState(0)
+  const [pedidoLimparParedes, setPedidoLimparParedes] = useState(0)
   // Paleta e Limpar Desenhos são botões de ação: o número muda e o palco abre a janela.
   const [pedidoPaleta, setPedidoPaleta] = useState(0)
   const [pedidoLimpar, setPedidoLimpar] = useState(0)
@@ -907,6 +914,10 @@ export default function Mesa() {
         pedidoPaletaSom={pedidoPaletaSom}
         pedidoLimparSom={pedidoLimparSom}
         pedidoLimparEscuridao={pedidoLimparEscuridao}
+        pedidoConfigNevoa={pedidoConfigNevoa}
+        pedidoLimparParedes={pedidoLimparParedes}
+        personagensDosJogadores={membros.flatMap((m) => (m.papel !== 'mestre' && m.personagemId ? [m.personagemId] : []))}
+        onConfigurarNevoa={(c) => { if (cenas.atual) cenas.salvarCena(cenas.atual.id, c) }}
         onInteragir={(o, celula, coletar) => setInteragindo({ tokenId: o.id, celula, coletar })}
         onCriarItemDoObjeto={setItemDoObjeto}
         onColocarItem={colocarItem}
@@ -989,7 +1000,7 @@ export default function Mesa() {
 
       <nav className="mesa-controles" aria-label="Ferramentas de cena">
         <div className="mesa-coluna">
-          <BarraIcones lado="esquerda" itens={souMestre ? CATEGORIAS_ESQUERDA : CATEGORIAS_ESQUERDA.filter((c) => c.id !== 'som' && c.id !== 'escuridao')} ativo={categoria} onEscolher={(c) => { setCategoria(c); const primeira = FERRAMENTAS[c][0]; if (primeira) setFerramenta(primeira.id) }} />
+          <BarraIcones lado="esquerda" itens={souMestre ? CATEGORIAS_ESQUERDA : CATEGORIAS_ESQUERDA.filter((c) => !CATEGORIAS_DO_MESTRE.includes(c.id))} ativo={categoria} onEscolher={(c) => { setCategoria(c); const primeira = FERRAMENTAS[c][0]; if (primeira) setFerramenta(primeira.id) }} />
         </div>
         <div className="mesa-coluna">
           {FERRAMENTAS[categoria].filter((f) => f.id !== 'medir' || podeJogador(campanha.permissoes, 'medir', souMestre)).map((f) => (
@@ -999,13 +1010,15 @@ export default function Mesa() {
               rotulo={f.rotulo}
               lado="esquerda"
               ajuda={AJUDA_FERRAMENTA[f.id]}
-              perigo={f.id === 'limpar-desenhos' || f.id === 'som-limpar' || f.id === 'escuridao-limpar'}
+              perigo={f.id === 'limpar-desenhos' || f.id === 'som-limpar' || f.id === 'escuridao-limpar' || f.id === 'parede-limpar'}
               ativo={ferramenta === f.id}
               onClick={() => {
                 if (f.id === 'paleta') setPedidoPaleta((n) => n + 1)
                 else if (f.id === 'som-paleta') setPedidoPaletaSom((n) => n + 1)
                 else if (f.id === 'som-limpar') setPedidoLimparSom((n) => n + 1)
                 else if (f.id === 'escuridao-limpar') setPedidoLimparEscuridao((n) => n + 1)
+                else if (f.id === 'nevoa-config') setPedidoConfigNevoa((n) => n + 1)
+                else if (f.id === 'parede-limpar') setPedidoLimparParedes((n) => n + 1)
                 else if (f.id === 'limpar-desenhos') setPedidoLimpar((n) => n + 1)
                 else if (!ACOES_ESQUERDA.includes(f.id)) setFerramenta(f.id)
               }}
@@ -1214,6 +1227,7 @@ export default function Mesa() {
                 copiado={copiado}
                 onCopiarConvite={copiarConvite}
                 onAbrir={abrirConfig}
+                onBackup={(progresso) => baixarBackup(campanha.id, campanha.name, progresso)}
                 onSair={async () => {
                   await supabase.auth.signOut()
                   navigate('/')
@@ -1409,8 +1423,8 @@ export default function Mesa() {
               onEnviarArquivo={async (f) => {
                 if (!userId) return null
                 const caminho = `${userId}/${Date.now()}-${f.name.replace(/[^\w.-]/g, '_')}`
-                const { error } = await supabase.storage.from('fontes').upload(caminho, f)
-                return error ? null : supabase.storage.from('fontes').getPublicUrl(caminho).data.publicUrl
+                const { url: enviada, error } = await subirArquivo('fontes', caminho, f)
+                return error ? null : enviada
               }}
               onSalvar={(c) => salvarCampanha({ configuracoes: c })}
               onFechar={fechar}

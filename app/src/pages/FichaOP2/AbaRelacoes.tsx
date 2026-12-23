@@ -1,5 +1,5 @@
 import { useRef, useState, type ChangeEvent } from 'react'
-import { supabase } from '../../lib/supabase'
+import { subirArquivo } from '../../lib/arquivos'
 import { useAuth } from '../../lib/AuthContext'
 import { nomeSeguro } from '../../lib/nomeDeArquivo'
 import { recortarImagem } from '../../components/RecortarImagem'
@@ -42,8 +42,8 @@ export default function AbaRelacoes({ op2, mudar }: { op2: FichaOP2; mudar: (fn:
     const file = escolhido ? await recortarImagem(escolhido, { proporcao: 'quadrado', titulo: 'Foto da relação' }) : null
     if (!file || !session || n === null) return
     const caminho = `${session.user.id}/${Date.now()}-${nomeSeguro(file.name)}`
-    const { error } = await supabase.storage.from('character_photos').upload(caminho, file, { upsert: true })
-    if (!error) mudarRel(n, { foto: supabase.storage.from('character_photos').getPublicUrl(caminho).data.publicUrl })
+    const { url: enviada, error } = await subirArquivo('character_photos', caminho, file)
+    if (!error) mudarRel(n, { foto: enviada })
   }
 
   return (

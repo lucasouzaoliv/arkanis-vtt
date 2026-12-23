@@ -12,7 +12,7 @@ export type AbaDireita =
   | 'playlist'
   | 'config'
 
-export type CategoriaEsquerda = 'tokens' | 'desenho' | 'som' | 'escuridao'
+export type CategoriaEsquerda = 'tokens' | 'desenho' | 'som' | 'escuridao' | 'nevoa' | 'paredes'
 
 // Ordem da barra direita conforme a spec (12.3 a 12.12), com o card que constrói cada uma.
 export const ABAS_DIREITA: { id: AbaDireita; rotulo: string; card: string }[] = [
@@ -27,13 +27,18 @@ export const ABAS_DIREITA: { id: AbaDireita; rotulo: string; card: string }[] = 
   { id: 'config', rotulo: 'Configurações', card: 'KAN-54' },
 ]
 
-// Categorias da barra esquerda (12.13). Paredes e Iluminação estão fora do escopo.
+// Categorias da barra esquerda (12.13). Névoa e Paredes entraram em 23/12.
 export const CATEGORIAS_ESQUERDA: { id: CategoriaEsquerda; rotulo: string }[] = [
   { id: 'tokens', rotulo: 'Controles de Token' },
   { id: 'desenho', rotulo: 'Ferramentas de Desenho' },
   { id: 'som', rotulo: 'Controles de Som Ambiente' },
   { id: 'escuridao', rotulo: 'Áreas de Escuridão' },
+  { id: 'nevoa', rotulo: 'Névoa de Guerra' },
+  { id: 'paredes', rotulo: 'Paredes e Portas' },
 ]
+
+// Só o mestre usa.
+export const CATEGORIAS_DO_MESTRE: CategoriaEsquerda[] = ['som', 'escuridao', 'nevoa', 'paredes']
 
 // Ferramentas de cada categoria (12.13). As de desenho e som entram no KAN-52.
 export const FERRAMENTAS: Record<CategoriaEsquerda, { id: string; rotulo: string }[]> = {
@@ -64,6 +69,19 @@ export const FERRAMENTAS: Record<CategoriaEsquerda, { id: string; rotulo: string
     { id: 'escuridao-selecionar', rotulo: 'Selecionar Áreas de Escuridão' },
     { id: 'escuridao-desenhar', rotulo: 'Desenhar Área de Escuridão' },
     { id: 'escuridao-limpar', rotulo: 'Limpar Áreas de Escuridão' },
+  ],
+  nevoa: [
+    { id: 'nevoa-revelar', rotulo: 'Revelar' },
+    { id: 'nevoa-escurecer', rotulo: 'Marcar como Já Visto' },
+    { id: 'nevoa-cobrir', rotulo: 'Cobrir' },
+    { id: 'nevoa-config', rotulo: 'Configurar Névoa' },
+  ],
+  paredes: [
+    { id: 'parede-desenhar', rotulo: 'Desenhar Parede' },
+    { id: 'parede-sala', rotulo: 'Desenhar Sala' },
+    { id: 'parede-porta', rotulo: 'Colocar Porta' },
+    { id: 'parede-selecionar', rotulo: 'Selecionar Paredes' },
+    { id: 'parede-limpar', rotulo: 'Limpar Paredes' },
   ],
 }
 
@@ -137,7 +155,7 @@ export function linkDeConvite(origem: string, codigo: string): string {
 }
 
 // Botões da barra esquerda que fazem uma ação em vez de virar a ferramenta ativa.
-export const ACOES_ESQUERDA = ['paleta', 'limpar-desenhos', 'som-paleta', 'som-limpar', 'escuridao-limpar']
+export const ACOES_ESQUERDA = ['paleta', 'limpar-desenhos', 'som-paleta', 'som-limpar', 'escuridao-limpar', 'nevoa-config', 'parede-limpar']
 
 // Ajuda que aparece ao passar o mouse na ferramenta (como os "Clipes de Ferramentas" do Foundry).
 // Cada linha: rótulo + pedaços de texto; { k } é uma tecla/gesto, que aparece numa caixinha.
@@ -184,6 +202,36 @@ export const AJUDA_FERRAMENTA: Record<string, { titulo: string; linhas: [string,
   'escuridao-desenhar': {
     titulo: 'Desenhar Área de Escuridão',
     linhas: [['Desenhar a área', [{ k: 'Clique + Arraste' }]], ['Iluminar', ['A lanterna dos tokens (botão direito no token → Lanterna) ilumina dentro dela.']]],
+  },
+  'nevoa-revelar': {
+    titulo: 'Revelar',
+    linhas: [['Revelar um pedaço', [{ k: 'Clique + Arraste' }]], ['Efeito', ['Os jogadores passam a ver esse pedaço do mapa e quem está nele.']]],
+  },
+  'nevoa-escurecer': {
+    titulo: 'Marcar como Já Visto',
+    linhas: [['Escurecer um pedaço', [{ k: 'Clique + Arraste' }]], ['Efeito', ['O mapa aparece escuro, sem mostrar quem está lá.']]],
+  },
+  'nevoa-cobrir': {
+    titulo: 'Cobrir',
+    linhas: [['Cobrir um pedaço', [{ k: 'Clique + Arraste' }]], ['Efeito', ['Volta a ficar preto pros jogadores.']]],
+  },
+  'parede-desenhar': {
+    titulo: 'Desenhar Parede',
+    linhas: [['Desenhar', [{ k: 'Clique + Arraste' }]], ['Deixar Reta', [{ k: 'SHIFT' }, ' enquanto arrasta']], ['Emendar', ['Comece ou termine perto da ponta de outra parede.']]],
+  },
+  'parede-sala': { titulo: 'Desenhar Sala', linhas: [['Quatro paredes de uma vez', [{ k: 'Clique + Arraste' }]]] },
+  'parede-porta': {
+    titulo: 'Colocar Porta',
+    linhas: [['Colocar', [{ k: 'Clique + Arraste' }, ' em cima de uma parede, do tamanho do vão']], ['Abrir/Fechar', [{ k: 'Clique' }, ' no botão da porta, com qualquer ferramenta']]],
+  },
+  'parede-selecionar': {
+    titulo: 'Selecionar Paredes',
+    linhas: [
+      ['Selecionar', [{ k: 'Clique' }, ' ou ', { k: 'Clique + Arraste' }]],
+      ['Selecionar Várias', [{ k: 'SHIFT + Clique' }]],
+      ['Mover', [{ k: 'Arrastar' }]],
+      ['Excluir', [{ k: 'DELETE' }]],
+    ],
   },
   'som-desenhar': {
     titulo: 'Desenhar Som Ambiente',

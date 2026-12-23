@@ -3,6 +3,7 @@ import { nomeSeguro } from '../../lib/nomeDeArquivo'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '../../lib/supabase'
+import { subirArquivo } from '../../lib/arquivos'
 import { useAuth } from '../../lib/AuthContext'
 import type { AttributeKey } from '../../lib/rules'
 import { TextareaFormatada } from '../../components/TextoRico'
@@ -374,10 +375,10 @@ export default function AttackFormModal({
     if (!file || !session) return
     setUploading(true)
     const path = `${session.user.id}/${Date.now()}-${nomeSeguro(file.name)}`
-    const { error } = await supabase.storage.from('attack_images').upload(path, file, { upsert: true })
+    const { url: enviada, error } = await subirArquivo('attack_images', path, file)
     setUploading(false)
     if (error) return
-    const { publicUrl } = supabase.storage.from('attack_images').getPublicUrl(path).data
+    const publicUrl = enviada
     setImageUrl(publicUrl)
   }
 

@@ -2,6 +2,7 @@ import { recortarImagem } from '../../components/RecortarImagem'
 import { nomeSeguro } from '../../lib/nomeDeArquivo'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { supabase } from '../../lib/supabase'
+import { subirArquivo } from '../../lib/arquivos'
 import { useAuth } from '../../lib/AuthContext'
 import type { Attributes, CharacterDraft, OptionalRules } from './types'
 import CreationLetterhead from './CreationLetterhead'
@@ -86,9 +87,9 @@ export default function Step5Auth({
     setUploadError(null)
     try {
       const path = `${session.user.id}/${Date.now()}-${nomeSeguro(file.name)}`
-      const { error } = await supabase.storage.from('character_photos').upload(path, file, { upsert: true })
+      const { url: enviada, error } = await subirArquivo('character_photos', path, file)
       if (error) throw error
-      onChange({ photoUrl: supabase.storage.from('character_photos').getPublicUrl(path).data.publicUrl })
+      onChange({ photoUrl: enviada })
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : 'Erro ao enviar foto')
     }

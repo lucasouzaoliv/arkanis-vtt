@@ -3,6 +3,7 @@ import { nomeSeguro } from '../../lib/nomeDeArquivo'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '../../lib/supabase'
+import { subirArquivo } from '../../lib/arquivos'
 import radioChecked from '../../assets/combate/radio-checked.svg'
 import radioEmpty from '../../assets/combate/radio-empty.svg'
 import lixeira from '../../assets/combate/lixeira.png'
@@ -220,10 +221,10 @@ export default function RitualPickerModal({
     if (!file) return
     setUploading(true)
     const path = `${characterId}/${Date.now()}-${nomeSeguro(file.name)}`
-    const { error } = await supabase.storage.from('ritual_images').upload(path, file, { upsert: true })
+    const { url: enviada, error } = await subirArquivo('ritual_images', path, file)
     setUploading(false)
     if (error) return
-    const { publicUrl } = supabase.storage.from('ritual_images').getPublicUrl(path).data
+    const publicUrl = enviada
     setDraft((d) => ({ ...d, image_url: publicUrl }))
   }
 

@@ -19746,3 +19746,25 @@ input.rel-nome-grande:hover, input.rel-nome-grande:focus { border-color: rgba(25
   max-height: calc(100vh - 340px);
   min-height: 160px;
 }
+
+/* ===== Névoa de guerra, paredes e portas (23/12) ===== */
+.mesa-nevoa-guerra { position: absolute; inset: 0; z-index: 4; overflow: visible; pointer-events: none; }
+.mesa-nevoa-guerra.do-mestre { opacity: 0.38; }
+.mesa-paredes { position: absolute; inset: 0; z-index: 5; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.mesa-parede line { stroke-linecap: round; }
+.mesa-parede .pega { stroke: transparent; }
+.mesa-parede .fundo { stroke: #000; opacity: 0.65; }
+.mesa-parede .traco { stroke: #e8e8ec; }
+.mesa-parede .ponta { fill: #e8e8ec; stroke: #000; }
+.mesa-parede.porta .traco { stroke: #d99a4e; }
+.mesa-parede.selecionada .traco { stroke: var(--mesa-destaque, #ffd27a); }
+.mesa-paredes.selecionando .mesa-parede .pega { pointer-events: stroke; cursor: move; }
+.mesa-parede-previa { fill: rgba(232, 232, 236, 0.06); stroke: #e8e8ec; stroke-linecap: round; }
+.mesa-parede-caixa { fill: rgba(240, 240, 242, 0.06); stroke: rgba(240, 240, 242, 0.5); }
+.mesa-nevoa-previa { fill: rgba(232, 232, 236, 0.18); stroke: #e8e8ec; }
+.mesa-nevoa-previa.escurecer { fill: rgba(0, 0, 0, 0.45); }
+.mesa-nevoa-previa.cobrir { fill: rgba(0, 0, 0, 0.8); }
+.mesa-porta { position: absolute; z-index: 5; width: 30px; height: 30px; padding: 0; display: grid; place-items: center; border: 1px solid #d99a4e; border-radius: 50%; background: rgba(20, 18, 23, 0.9); color: #d99a4e; font-size: 14px; cursor: pointer; }
+.mesa-porta:hover { background: #d99a4e; color: #141217; }
+.mesa-porta.aberta { border-color: rgba(232, 232, 236, 0.5); color: #e8e8ec; opacity: 0.75; }
+.mesa-porta.aberta:hover { background: #e8e8ec; color: #141217; opacity: 1; }

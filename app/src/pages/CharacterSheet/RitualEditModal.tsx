@@ -3,6 +3,7 @@ import { nomeSeguro } from '../../lib/nomeDeArquivo'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '../../lib/supabase'
+import { subirArquivo } from '../../lib/arquivos'
 import defaultRitualImg from '../../assets/rituais/op-default-ritual-img.svg'
 import { TextareaFormatada } from '../../components/TextoRico'
 import type { RitualView } from './RitualCard'
@@ -74,10 +75,10 @@ export default function RitualEditModal({
     if (!file) return
     setUploading(true)
     const path = `${characterId}/${Date.now()}-${nomeSeguro(file.name)}`
-    const { error } = await supabase.storage.from('ritual_images').upload(path, file, { upsert: true })
+    const { url: enviada, error } = await subirArquivo('ritual_images', path, file)
     setUploading(false)
     if (error) return
-    setImageUrl(supabase.storage.from('ritual_images').getPublicUrl(path).data.publicUrl)
+    setImageUrl(enviada)
   }
 
   // Editar um ritual do catalogo nao altera o catalogo global: a entrada da ficha vira uma

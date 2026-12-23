@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { subirArquivo } from '../../lib/arquivos'
 import type { Pasta } from './cenas'
 import type { CategoriaPosicionavel, Posicionavel } from './posicionaveis'
 
@@ -14,9 +15,9 @@ function trocar<T extends { id: string }>(lista: T[], item: T): T[] {
 
 export async function enviarArquivoPosicionavel(userId: string, arquivo: File): Promise<string | null> {
   const caminho = `${userId}/${Date.now()}-${arquivo.name.replace(/[^\w.-]/g, '_') || 'arquivo'}`
-  const { error } = await supabase.storage.from('posicionaveis').upload(caminho, arquivo, { contentType: arquivo.type || undefined })
+  const { url: enviada, error } = await subirArquivo('posicionaveis', caminho, arquivo)
   if (error) return null
-  return supabase.storage.from('posicionaveis').getPublicUrl(caminho).data.publicUrl
+  return enviada
 }
 
 // Armazém de Posicionáveis da campanha (KAN-53, spec 12.6), em tempo real. Só o mestre carrega.

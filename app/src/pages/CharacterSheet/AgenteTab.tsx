@@ -2,6 +2,7 @@ import { recortarImagem } from '../../components/RecortarImagem'
 import { nomeSeguro } from '../../lib/nomeDeArquivo'
 import { useEffect, useMemo, useState, type ChangeEvent } from 'react'
 import { supabase } from '../../lib/supabase'
+import { subirArquivo } from '../../lib/arquivos'
 import { useAuth } from '../../lib/AuthContext'
 import { recordRoll } from '../../lib/rollHistory'
 import { attrValue, computeDerivedStats, computePatentePd, rollAttributeTest, trainingBonus, CONDITION_ESCALATION, type AttributeKey, type Training } from '../../lib/rules'
@@ -316,9 +317,9 @@ export default function AgenteTab({
     const file = escolhido ? await recortarImagem(escolhido, { proporcao: 'quadrado', titulo: 'Foto do personagem' }) : null
     if (!file || !session) return
     const path = `${session.user.id}/${Date.now()}-${nomeSeguro(file.name)}`
-    const { error } = await supabase.storage.from('character_photos').upload(path, file, { upsert: true })
+    const { url: enviada, error } = await subirArquivo('character_photos', path, file)
     if (error) return
-    const { publicUrl } = supabase.storage.from('character_photos').getPublicUrl(path).data
+    const publicUrl = enviada
     await updateCharacterField('avatar_url', publicUrl)
   }
 

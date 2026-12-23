@@ -2,6 +2,7 @@ import { recortarImagem } from '../components/RecortarImagem'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import { subirArquivo } from '../lib/arquivos'
 import { useAuth } from '../lib/AuthContext'
 import { SISTEMAS } from '../lib/sistemas'
 
@@ -62,13 +63,13 @@ export default function CriarCampanha() {
     setEnviandoCapa(true)
     setErroCapa(null)
     const caminho = `${session.user.id}/${Date.now()}-${arquivo.name.replace(/[^\w.-]/g, '_')}`
-    const { error } = await supabase.storage.from('campaign_covers').upload(caminho, arquivo)
+    const { url: enviada, error } = await subirArquivo('campaign_covers', caminho, arquivo)
     setEnviandoCapa(false)
     if (error) {
       setErroCapa(`Não deu pra enviar a imagem: ${error.message}`)
       return
     }
-    setCapa(supabase.storage.from('campaign_covers').getPublicUrl(caminho).data.publicUrl)
+    setCapa(enviada)
   }
 
   async function criar() {

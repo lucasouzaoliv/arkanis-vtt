@@ -29,6 +29,8 @@ export function useObjetos(cenaId: string | null, onPing: (p: Ping) => void) {
   const [reguas, setReguas] = useState<Record<string, Regua>>({})
   const [sorteio, setSorteio] = useState<Sorteio | null>(null)
   const canalRef = useRef<RealtimeChannel | null>(null)
+  // Tokens que alguém está arrastando agora (a posição ainda não valeu).
+  const noAr = useRef(new Set<string>())
   const pingRef = useRef(onPing)
   pingRef.current = onPing
 
@@ -49,7 +51,10 @@ export function useObjetos(cenaId: string | null, onPing: (p: Ping) => void) {
     const canal = supabase
       .channel(`objetos:${cenaId}`, { config: { broadcast: { self: false } } })
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'scene_tokens', filter: filtro }, (p) => setObjetos((l) => trocar(l, numeros(p.new as ObjetoCena))))
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'scene_tokens', filter: filtro }, (p) => setObjetos((l) => trocar(l, numeros(p.new as ObjetoCena))))
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'scene_tokens', filter: filtro }, (p) => {
+        noAr.current.delete((p.new as ObjetoCena).id)
+        setObjetos((l) => trocar(l, numeros(p.new as ObjetoCena)))
+      })
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'scene_tokens' }, (p) => {
         const id = (p.old as { id?: string }).id
         if (id) setObjetos((l) => l.filter((o) => o.id !== id))
@@ -57,6 +62,7 @@ export function useObjetos(cenaId: string | null, onPing: (p: Ping) => void) {
       // Alguém está arrastando: mostra o movimento ao vivo (12.8).
       .on('broadcast', { event: 'arrastando' }, ({ payload }) => {
         const posicoes = payload as Record<string, { x: number; y: number }>
+        for (const id of Object.keys(posicoes)) noAr.current.add(id)
         setObjetos((l) => l.map((o) => (posicoes[o.id] ? { ...o, ...posicoes[o.id] } : o)))
       })
       .on('broadcast', { event: 'ping' }, ({ payload }) => pingRef.current(payload as Ping))
@@ -168,5 +174,5 @@ export function useObjetos(cenaId: string | null, onPing: (p: Ping) => void) {
     await supabase.from('scene_tokens').delete().in('id', ids)
   }, [])
 
-  return { objetos, criar, criarVarios, alterarVarios, moverComoJogador, transformarComoJogador, virarComoJogador, lanternaComoJogador, ajustarLanternaComoJogador, excluirComoJogador, excluirVarios, transmitirArrasto, pingar, reguas, transmitirRegua, sorteio, sortear, limparSorteio: () => setSorteio(null) }
+  return { objetos, noAr, criar, criarVarios, alterarVarios, moverComoJogador, transformarComoJogador, virarComoJogador, lanternaComoJogador, ajustarLanternaComoJogador, excluirComoJogador, excluirVarios, transmitirArrasto, pingar, reguas, transmitirRegua, sorteio, sortear, limparSorteio: () => setSorteio(null) }
 }

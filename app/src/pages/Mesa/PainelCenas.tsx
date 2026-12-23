@@ -113,7 +113,7 @@ export default function PainelCenas({ souMestre, cenas, pastas, ativa, vendo, on
       <button
         type="button"
         className={`cena-cartao${c.id === ativa ? ' ativa' : ''}${c.id === vendo ? ' vendo' : ''}`}
-        style={c.background_url ? { backgroundImage: `url(${c.background_url})` } : undefined}
+        style={c.background_url ? { backgroundImage: `url(${c.miniatura_url ?? c.background_url})` } : undefined}
         onClick={() => onAbrir(c)}
         onContextMenu={(e) => abrirMenu(e, { tipo: 'cena', cena: c })}
         draggable={souMestre}

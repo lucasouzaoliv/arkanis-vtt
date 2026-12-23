@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { subirArquivo } from '../../lib/arquivos'
 import { copiaDoAtor, variacoesDaCriatura, type Ator } from './atores'
 import type { Pasta } from './cenas'
 import { ID_OP2 } from '../../sistemas/ordemParanormal2'
@@ -164,9 +165,9 @@ export function useAtores(campanhaId: string | undefined) {
 // Imagem de token: vai pro bucket e volta como URL pública.
 export async function enviarImagemDeToken(userId: string, arquivo: File): Promise<string | null> {
   const caminho = `${userId}/${Date.now()}-${arquivo.name.replace(/[^\w.-]/g, '_') || 'token.png'}`
-  const { error } = await supabase.storage.from('token_images').upload(caminho, arquivo)
+  const { url: enviada, error } = await subirArquivo('token_images', caminho, arquivo)
   if (error) return null
-  return supabase.storage.from('token_images').getPublicUrl(caminho).data.publicUrl
+  return enviada
 }
 
 export async function colocarToken(atorId: string, cenaId: string, x: number, y: number, largura: number, altura: number): Promise<string | null> {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { subirArquivo } from '../../lib/arquivos'
 import type { SomAmbiente } from './sons'
 import { criarTocadorYoutube, idDoYoutube, rampaDeVolume, type OpcoesDoTocador } from './youtube'
 
@@ -63,9 +64,9 @@ export function useSons(cenaId: string | null) {
 // Arquivo de áudio do mestre vai pro bucket e volta como endereço público.
 export async function enviarSom(userId: string, arquivo: File): Promise<string | null> {
   const caminho = `${userId}/${Date.now()}-${arquivo.name.replace(/[^\w.-]/g, '_') || 'som.mp3'}`
-  const { error } = await supabase.storage.from('sons_ambiente').upload(caminho, arquivo)
+  const { url: enviada, error } = await subirArquivo('sons_ambiente', caminho, arquivo)
   if (error) return null
-  return supabase.storage.from('sons_ambiente').getPublicUrl(caminho).data.publicUrl
+  return enviada
 }
 
 // Toca os sons: um <audio> em loop por som (ou um player escondido do YouTube), com o volume de

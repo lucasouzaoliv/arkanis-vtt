@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { subirArquivo } from '../../lib/arquivos'
 import type { Pasta } from './cenas'
 import { copiaDoDiario, type EntradaDiario } from './diario'
 
@@ -14,9 +15,9 @@ const normal = (e: EntradaDiario): EntradaDiario => ({ ...e, paginas: e.paginas 
 
 export async function enviarArquivoDoDiario(userId: string, arquivo: File): Promise<string | null> {
   const caminho = `${userId}/${Date.now()}-${arquivo.name.replace(/[^\w.-]/g, '_') || 'arquivo'}`
-  const { error } = await supabase.storage.from('diario').upload(caminho, arquivo)
+  const { url: enviada, error } = await subirArquivo('diario', caminho, arquivo)
   if (error) return null
-  return supabase.storage.from('diario').getPublicUrl(caminho).data.publicUrl
+  return enviada
 }
 
 // Diário da campanha (KAN-53, spec 12.11), em tempo real. O banco só manda o que a pessoa pode ver.

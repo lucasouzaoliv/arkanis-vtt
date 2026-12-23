@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   faArrowDownWideShort, faArrowUpWideShort, faBullseye, faCopy, faCrosshairs, faLayerGroup, faLock, faLockOpen, faObjectGroup,
   faObjectUngroup, faNoteSticky, faFileLines, faPaste, faLightbulb, faEye, faBriefcase, faHandPointer, faHandHolding, faSquarePlus, faIdCard, faImages, faRotateLeft, faRotateRight, faShieldHalved, faSlidersH, faTowerBroadcast, faTrash, faUpDown, faLeftRight, faUserGear, faPenToSquare, faSun, faFire,
@@ -34,6 +34,11 @@ import { useDesenhoNoPalco } from './DesenhosNoPalco'
 import { useSomNoPalco } from './SonsNoPalco'
 import { BrilhoDasLanternas, LuzesNoPalco, useEscuridaoNoPalco } from './EscuridaoNoPalco'
 import { useEscuridao } from './useEscuridao'
+import { useNevoa, useParedes } from './useCamadaDaCena'
+import { useParedesNoPalco } from './ParedesNoPalco'
+import { NevoaDeGuerra, useNevoaNoPalco, type ConfigNevoa, type Olho } from './NevoaDeGuerra'
+import { chaveDoLugar, faltaExplorar, tokenAparece } from './nevoa'
+import { barreiras, conesComParedes, poligonoDeVisao, type Ponto as PontoDaVisao } from './visao'
 import { useMoldesNoPalco } from './MoldesNoPalco'
 import VisaoDoOcultoNaTela, { useVisaoDoOcultoLigada } from './VisaoDoOcultoNaTela'
 import LoucuraNaTela, { FerimentoNaTela, filtroDaVisao, useLoucuraLigada } from './LoucuraNaTela'
@@ -69,7 +74,7 @@ type Gesto =
 
 // Centro da mesa: a cena com imagem, grade, objetos/tokens, escuridão, ambiente e clima.
 // Arrastar com o botão direito move o mapa (o esquerdo faz a caixa de seleção), a rodinha dá zoom.
-export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe, meusPersonagens, jogadores, obj, aviso, pings, focoPing, onSoltarImagem, onColocarAtor, onAbrirFicha, variacoesDe, onAbrirVariacoes, ferramenta, meusAlvos, outrosAlvos, onAlternarAlvo, onLimparAlvos, combates = [], onAdicionarAoCombate, entraEmCombate, des, pedidoPaleta = 0, pedidoLimpar = 0, sons, pedidoPaletaSom = 0, pedidoLimparSom = 0, pedidoLimparEscuridao = 0, ehMeuToken, podePingar = true, onInteragir, onColocarItem, itensDaCampanha = [], onEditarItem, podeEditarItem, onColocarPosicionavel, onColocarDaBiblioteca, onGuardarPosicionaveis, onCriarItemDoObjeto, camadaAtiva, alcances = [], deslocamentoDe, turnoDoCombate = null, barrasDe, enxergaNoEscuro, visaoDoOculto, jaNoCombate, documentos = [], onEsconderDocumento, onAcharDocumento, onAbrirDocumento }: {
+export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe, meusPersonagens, jogadores, obj, aviso, pings, focoPing, onSoltarImagem, onColocarAtor, onAbrirFicha, variacoesDe, onAbrirVariacoes, ferramenta, meusAlvos, outrosAlvos, onAlternarAlvo, onLimparAlvos, combates = [], onAdicionarAoCombate, entraEmCombate, des, pedidoPaleta = 0, pedidoLimpar = 0, sons, pedidoPaletaSom = 0, pedidoLimparSom = 0, pedidoLimparEscuridao = 0, pedidoConfigNevoa = 0, pedidoLimparParedes = 0, personagensDosJogadores = [], onConfigurarNevoa, ehMeuToken, podePingar = true, onInteragir, onColocarItem, itensDaCampanha = [], onEditarItem, podeEditarItem, onColocarPosicionavel, onColocarDaBiblioteca, onGuardarPosicionaveis, onCriarItemDoObjeto, camadaAtiva, alcances = [], deslocamentoDe, turnoDoCombate = null, barrasDe, enxergaNoEscuro, visaoDoOculto, jaNoCombate, documentos = [], onEsconderDocumento, onAcharDocumento, onAbrirDocumento }: {
   cena: Cena | null
   souMestre: boolean
   userId: string
@@ -109,6 +114,11 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
   pedidoLimparSom?: number
   // Áreas de Escuridão (pedido da Millie, 05/10).
   pedidoLimparEscuridao?: number
+  // Névoa de guerra e paredes (pedido da Millie, 23/12). personagensDosJogadores: quem revela o mapa.
+  pedidoConfigNevoa?: number
+  pedidoLimparParedes?: number
+  personagensDosJogadores?: string[]
+  onConfigurarNevoa?: (c: Partial<ConfigNevoa>) => void
   // O jogador exclui o próprio token (o do personagem dele, ou de um personagem de que é dono).
   ehMeuToken?: (o: ObjetoCena) => boolean
   // Permissões (Configurações): o jogador pode usar o Ping Todos?
@@ -224,7 +234,59 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
   // Quem enxerga no escuro não tem a escuridão por cima (os outros continuam vendo tudo escuro).
   const visaoDoOcultoLigada = useVisaoDoOcultoLigada()
   const veNoEscuro = !veTudo && !!enxergaNoEscuro && veNoEscuroNaCena(personagensDaVisao, objetos, enxergaNoEscuro)
-  const visiveis = objetos.filter((o) => veTudo || (o.layer !== 'mestre' && !o.so_uv && o.image_url !== IMAGEM_LUZ && o.image_url !== IMAGEM_EFEITO))
+
+  // ---- Névoa de guerra e paredes ----
+  const par = useParedes(cena?.id ?? null)
+  const nev = useNevoa(cena?.id ?? null)
+  const celulaDaVisao = cena ? celulaDaGrade(cena, mapa) : { w: 100, h: 100 }
+  const segs = useMemo(() => barreiras(par.paredes), [par.paredes])
+  const portasAbertas = useMemo(() => par.paredes.filter((p) => p.aberta).map((p) => p.id), [par.paredes])
+  const raioDaVisao = Number(cena?.nevoa_alcance ?? 8) * Math.max(celulaDaVisao.w, celulaDaVisao.h)
+  // Cada lugar é calculado uma vez só enquanto as paredes não mudam.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const vistas = useMemo(() => new Map<string, PontoDaVisao[]>(), [segs, raioDaVisao])
+  function olharDe(o: ObjetoCena): Olho {
+    // Arrastando o próprio token, a visão só muda ao soltar: senão dava pra espiar atrás da parede.
+    const g = gesto.current
+    const p = g?.tipo === 'mover' && g.inicio[o.id] ? g.inicio[o.id] : o
+    const cx = Math.round(p.x + o.width / 2)
+    const cy = Math.round(p.y + o.height / 2)
+    const chave = `${cx},${cy}`
+    let pontos = vistas.get(chave)
+    if (!pontos) {
+      if (vistas.size > 300) vistas.clear()
+      pontos = poligonoDeVisao({ x: cx, y: cy }, raioDaVisao, segs)
+      vistas.set(chave, pontos)
+    }
+    return { id: o.id, cx, cy, raio: raioDaVisao, pontos }
+  }
+  const ligada = !!cena?.nevoa
+  const nevoaSozinha = ligada && !!cena?.nevoa_auto
+  const tokensDe = (ids: string[]) => objetos.filter((o) => o.layer === 'token' && o.character_id !== null && ids.includes(o.character_id))
+  const meusNaCena = ligada && !veTudo ? tokensDe(personagensDaVisao) : []
+  // Sem token nesta cena (assistindo), vê o que o grupo vê.
+  const olhos = nevoaSozinha && !veTudo ? (meusNaCena.length ? meusNaCena : tokensDe(personagensDosJogadores)).map(olharDe) : []
+  const naNevoa = (o: ObjetoCena) =>
+    ligada && o.layer === 'token' && !meusNaCena.includes(o) && !tokenAparece(o, nev.areas, olhos.map((x) => x.pontos))
+
+  // Guarda o que os personagens viram, quando o token para. O mestre guarda por todos; o jogador, o dele.
+  const quemRevela = (souMestre ? personagensDosJogadores : meusPersonagens).join()
+  useEffect(() => {
+    if (!nevoaSozinha) return
+    const t = setTimeout(() => {
+      if (gesto.current?.tipo === 'mover') return
+      for (const o of tokensDe(quemRevela.split(','))) {
+        if (obj.noAr.current.has(o.id)) continue
+        const v = olharDe(o)
+        const chave = chaveDoLugar({ x: v.cx, y: v.cy }, celulaDaVisao, v.raio, portasAbertas)
+        if (faltaExplorar(chave, nev.areas)) nev.explorar(chave, v.pontos)
+      }
+    }, 500)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nevoaSozinha, quemRevela, objetos, segs, portasAbertas, raioDaVisao, nev.areas])
+
+  const visiveis = objetos.filter((o) => veTudo || (o.layer !== 'mestre' && !o.so_uv && o.image_url !== IMAGEM_LUZ && o.image_url !== IMAGEM_EFEITO && !naNevoa(o)))
 
   // Quem pode mexer em cada objeto: o mestre sempre; o jogador no próprio personagem ou
   // quando o mestre liberou (Configurar Propriedade). O banco confere de novo.
@@ -303,6 +365,8 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
     return () => window.removeEventListener('keydown', cancelar)
   }, [configLanterna])
   const escuro = useEscuridaoNoPalco({ cena, ferramenta, souMestre, esc, pontoNoMapa, escala: vista.escala, pedidoLimpar: pedidoLimparEscuridao })
+  const paredes = useParedesNoPalco({ cena, ferramenta, souMestre, par, pontoNoMapa, escala: vista.escala, pedidoLimpar: pedidoLimparParedes })
+  const nevoa = useNevoaNoPalco({ cena, mapa, ferramenta, souMestre, nev, pontoNoMapa, escala: vista.escala, pedidoConfig: pedidoConfigNevoa, onConfigurar: onConfigurarNevoa })
   // Moldes de área (KAN-119): pegam os tokens que o jogador vê (não luz, efeito nem anotação).
   const moldes = useMoldesNoPalco({
     cena, ferramenta, souMestre, userId, corDe, pontoNoMapa, escala: vista.escala, celula: cena ? celulaDaGrade(cena, mapa) : { w: 100, h: 100 },
@@ -434,7 +498,7 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
       if (e.target instanceof Element && e.target.closest('input, textarea, select, [contenteditable="true"]')) return
-      if (desenho.aoTeclar(e) || som.aoTeclar(e) || escuro.aoTeclar(e) || moldes.aoTeclar(e)) {
+      if (desenho.aoTeclar(e) || som.aoTeclar(e) || escuro.aoTeclar(e) || paredes.aoTeclar(e) || moldes.aoTeclar(e)) {
         e.preventDefault()
         return
       }
@@ -488,7 +552,7 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
     }
     window.addEventListener('keydown', tecla)
     return () => window.removeEventListener('keydown', tecla)
-  }, [desenho, som, moldes, focado, regua, obj, userId, nomeUsuario, selecionados, souMestre, objetos, visiveis, cena?.grid_size, podeMover, moverPor, eliminar, excluirComoDono, copiar, colar, desfazer, refazer, onAlternarAlvo, onLimparAlvos])
+  }, [desenho, som, moldes, paredes, focado, regua, obj, userId, nomeUsuario, selecionados, souMestre, objetos, visiveis, cena?.grid_size, podeMover, moverPor, eliminar, excluirComoDono, copiar, colar, desfazer, refazer, onAlternarAlvo, onLimparAlvos])
 
   // Rodinha: zoom no ponto do mouse; com Shift ou Ctrl em cima de algo selecionado, gira (12.13).
   useEffect(() => {
@@ -536,7 +600,7 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
       palcoRef.current?.setPointerCapture(e.pointerId)
       return
     }
-    if (desenho.aoApertar(e) || som.aoApertar(e) || escuro.aoApertar(e) || moldes.aoApertar(e)) return
+    if (desenho.aoApertar(e) || som.aoApertar(e) || escuro.aoApertar(e) || paredes.aoApertar(e) || nevoa.aoApertar(e) || moldes.aoApertar(e)) return
     if (e.button === 0 && ferramenta === 'medir') {
       if (!cena) return
       const p = noCentro(pontoNoMapa(e.clientX, e.clientY), gradeDaRegua())
@@ -579,7 +643,7 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
       return
     }
     // Medindo: o token não pega o clique, a régua começa ali.
-    if (e.button === 0 && (ferramenta === 'medir' || ferramenta === 'molde' || desenho.ativo || som.ativo)) return
+    if (e.button === 0 && (ferramenta === 'medir' || ferramenta === 'molde' || desenho.ativo || som.ativo || paredes.ativo || nevoa.ativo)) return
     // Ferramenta Selecionar Alvos: clicar no token mira nele (12.13).
     if (e.button === 0 && ferramenta === 'alvos') {
       e.stopPropagation()
@@ -651,6 +715,8 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
     desenho.aoMover(e)
     som.aoMover(e)
     escuro.aoMover(e)
+    paredes.aoMover(e)
+    nevoa.aoMover(e)
     moldes.aoMover(e)
     if (regua?.aberta && cena) {
       const atual = noCentro(pontoNoMapa(e.clientX, e.clientY), gradeDaRegua())
@@ -722,7 +788,7 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
       }
       return
     }
-    if (desenho.aoSoltar(e) || som.aoSoltar(e) || escuro.aoSoltar(e) || moldes.aoSoltar()) return
+    if (desenho.aoSoltar(e) || som.aoSoltar(e) || escuro.aoSoltar(e) || paredes.aoSoltar(e) || nevoa.aoSoltar(e) || moldes.aoSoltar()) return
     const g = gesto.current
     gesto.current = null
     if (!g) return
@@ -1119,7 +1185,7 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
   const celula = cena ? celulaDaGrade(cena, mapa) : { w: 100, h: 100 }
   const hex = grade?.grid_type === 'hexagono' ? ladrilhoHex(celula.w) : null
   // Lanternas ligadas dos tokens que essa pessoa vê.
-  const cones = [...luzesDoAmbiente(objetos, celula, veTudo), ...conesDosTokens(objetos, celula, veTudo)]
+  const cones = conesComParedes([...luzesDoAmbiente(objetos, celula, veTudo), ...conesDosTokens(objetos, celula, veTudo)], segs)
   const caminhoUv = caminhoDaLuzUv(cones)
   const traco = grade ? tracoDaGrade(grade.grid_style, grade.grid_thickness) : undefined
   // Alças e giro: o mestre e o dono do token (12.8).
@@ -1274,6 +1340,9 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
               aparece o que a luz pega; os tokens do próprio jogador ficam por cima (bug 26/10). */}
           {!veTudo && !veNoEscuro && <LuzesNoPalco mapa={mapa} souMestre={false} nivel={cena.darkness} areas={esc.areas} cones={cones} celula={celula} sobreTokens />}
 
+          {/* Névoa de guerra: por cima dos tokens, das luzes e dos efeitos. */}
+          {ligada && <NevoaDeGuerra mapa={mapa} areas={nev.areas} olhos={olhos} meus={meusNaCena} celula={celula} mestre={veTudo} />}
+
           {/* Alças de tamanho e a bolinha de girar, por cima de tudo (12.8) */}
           {unico && !unico.locked && (
             <div
@@ -1330,6 +1399,8 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
           <EfeitosNoPalco objetos={visiveis.filter((o) => o.efeito)} celula={celula} />
           {som.camada}
           {escuro.camada}
+          {nevoa.camada}
+          {paredes.camada}
           {moldes.camada}
 
           {/* Alcance visível (KAN-115): com a ferramenta de alvos, os círculos de curto/médio/longo/
@@ -1523,6 +1594,8 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
         {desenho.janelas}
         {som.janelas}
         {escuro.janelas}
+        {nevoa.janelas}
+        {paredes.janelas}
         {moldes.barra}
       </div>
 

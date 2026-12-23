@@ -2,6 +2,7 @@ import { recortarImagem } from '../../components/RecortarImagem'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '../../lib/supabase'
+import { subirArquivo } from '../../lib/arquivos'
 import mysteryIcon from '../../assets/combate/op-icon-misterio-custom.png'
 import { BuscaBiblioteca } from '../Mesa/JanelaBiblioteca'
 import { buscaInicialDoItem } from '../Mesa/biblioteca'
@@ -185,13 +186,13 @@ export default function ItemEditModal({
       return
     }
     const path = `${user.id}/${item.id}-${Date.now()}-${file.name.replace(/[^\w.-]/g, '_')}`
-    const { error } = await supabase.storage.from('attack_images').upload(path, file, { upsert: true })
+    const { url: enviada, error } = await subirArquivo('attack_images', path, file)
     setUploading(false)
     if (error) {
       window.alert('Não deu pra enviar a imagem.')
       return
     }
-    setImageUrl(supabase.storage.from('attack_images').getPublicUrl(path).data.publicUrl)
+    setImageUrl(enviada)
   }
 
   // Editar um item do catalogo nao altera o catalogo global: a entrada da ficha vira uma

@@ -1,6 +1,7 @@
 import { recortarImagem } from '../../components/RecortarImagem'
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { subirArquivo } from '../../lib/arquivos'
 import type { Pasta } from './cenas'
 import { atividadeCompleta, copiaDoItem, type Atividade, type CategoriaItem, type ItemMesa } from './itens'
 
@@ -29,9 +30,9 @@ export async function enviarImagemDoItem(userId: string, escolhido: File): Promi
   const arquivo = await recortarImagem(escolhido, { proporcao: 'quadrado', titulo: 'Imagem do item' })
   if (!arquivo) return null
   const caminho = `${userId}/${Date.now()}-${arquivo.name.replace(/[^\w.-]/g, '_') || 'item.png'}`
-  const { error } = await supabase.storage.from('item_images').upload(caminho, arquivo)
+  const { url: enviada, error } = await subirArquivo('item_images', caminho, arquivo)
   if (error) return null
-  return supabase.storage.from('item_images').getPublicUrl(caminho).data.publicUrl
+  return enviada
 }
 
 // Itens da campanha (KAN-53, spec 12.10), em tempo real. O banco só manda o que a pessoa pode ver.

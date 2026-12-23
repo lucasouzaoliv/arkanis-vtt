@@ -1,6 +1,7 @@
 import { Fragment, useCallback, useEffect, useState, type ChangeEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { supabase } from '../../lib/supabase'
+import { subirArquivo } from '../../lib/arquivos'
 import { useAuth } from '../../lib/AuthContext'
 import { nomeSeguro } from '../../lib/nomeDeArquivo'
 import { recortarImagem } from '../../components/RecortarImagem'
@@ -154,9 +155,9 @@ export default function RelacionamentosTab({ character, elemento }: { character:
     if (!file || !session) return
     setEnviando(true)
     const caminho = `${session.user.id}/${Date.now()}-${nomeSeguro(file.name)}`
-    const { error } = await supabase.storage.from('character_photos').upload(caminho, file, { upsert: true })
+    const { url: enviada, error } = await subirArquivo('character_photos', caminho, file)
     setEnviando(false)
-    if (!error) await alterar(id, { foto_url: supabase.storage.from('character_photos').getPublicUrl(caminho).data.publicUrl })
+    if (!error) await alterar(id, { foto_url: enviada })
   }
 
   async function salvarMeuPerfil(p: PerfilRelacionamento) {

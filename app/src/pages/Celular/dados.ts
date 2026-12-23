@@ -2,6 +2,7 @@
 // referências visuais dela (iPhone e Samsung, telas que abrem e fecham com animação, loja de apps).
 // Banco: migration 0165 (celulares, contatos, NPCs, conversas, mensagens, galeria, ligações).
 import { supabase } from '../../lib/supabase'
+import { subirArquivo } from '../../lib/arquivos'
 import { momento, textoHora, tempoAtivo, tempoCompleto, type ConfigTempo } from '../Mesa/tempo'
 
 export type Modelo = 'iphone' | 'android'
@@ -383,9 +384,9 @@ export async function enviarArquivo(arquivo: File | Blob, nome: string): Promise
   const { data: u } = await supabase.auth.getUser()
   if (!u.user) return { url: null, erro: 'Entre na sua conta.' }
   const caminho = `${u.user.id}/${Date.now()}-${nome.replace(/[^\w.-]/g, '_')}`
-  const { error } = await supabase.storage.from('celular_arquivos').upload(caminho, arquivo, { upsert: false })
+  const { url: enviada, error } = await subirArquivo('celular_arquivos', caminho, arquivo)
   if (error) return { url: null, erro: erroDe(error) }
-  return { url: supabase.storage.from('celular_arquivos').getPublicUrl(caminho).data.publicUrl, erro: null }
+  return { url: enviada, erro: null }
 }
 
 // ---- Ligações ----

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
 import { supabase } from '../../lib/supabase'
+import { subirArquivo } from '../../lib/arquivos'
 import { copiaDaCena, type Cena, type CamposCena, type Pasta } from './cenas'
 
 const CAMPOS_CENA =
-  'id, campaign_id, folder_id, name, sort, show_in_nav, visibility, visible_to, background_url, background_color, grid_type, grid_size, grid_colunas, grid_linhas, grid_distance, grid_units, grid_style, grid_thickness, grid_color, grid_opacity, darkness, weather, weather_cor, filtro_cor, filtro_intensidade, luminosity, saturation, shadows, created_at'
+  'id, campaign_id, folder_id, name, sort, show_in_nav, visibility, visible_to, background_url, background_color, grid_type, grid_size, grid_colunas, grid_linhas, grid_distance, grid_units, grid_style, grid_thickness, grid_color, grid_opacity, darkness, weather, weather_cor, filtro_cor, filtro_intensidade, luminosity, saturation, shadows, nevoa, nevoa_auto, nevoa_alcance, miniatura_url, created_at'
 const CAMPOS_PASTA = 'id, campaign_id, parent_id, name, color, sort_mode, sort, created_at'
 
 function trocar<T extends { id: string }>(lista: T[], item: T): T[] {
@@ -83,7 +84,7 @@ export function useCenas(campanhaId: string | undefined, ativaInicial: string | 
     [campanhaId],
   )
 
-  const salvarCena = useCallback(async (id: string, campos: Partial<CamposCena>) => {
+  const salvarCena = useCallback(async (id: string, campos: Partial<CamposCena> & { miniatura_url?: string }) => {
     const { data, error } = await supabase.from('scenes').update(campos).eq('id', id).select(CAMPOS_CENA).single()
     if (data) setCenas((l) => trocar(l, data as Cena))
     return !error
@@ -144,7 +145,7 @@ export function useCenas(campanhaId: string | undefined, ativaInicial: string | 
 // Imagem de fundo de uma cena: vai pro bucket e volta como URL pública.
 export async function enviarImagemDaCena(userId: string, arquivo: File): Promise<string | null> {
   const caminho = `${userId}/${Date.now()}-${arquivo.name.replace(/[^\w.-]/g, '_') || 'cena.png'}`
-  const { error } = await supabase.storage.from('scene_images').upload(caminho, arquivo)
+  const { url: enviada, error } = await subirArquivo('scene_images', caminho, arquivo)
   if (error) return null
-  return supabase.storage.from('scene_images').getPublicUrl(caminho).data.publicUrl
+  return enviada
 }
