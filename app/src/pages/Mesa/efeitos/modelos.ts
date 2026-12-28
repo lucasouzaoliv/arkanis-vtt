@@ -44,6 +44,17 @@ function forma(desenha: (s: THREE.Shape) => void, m: M, esp = 0.22): THREE.Mesh 
   return new THREE.Mesh(g, m)
 }
 
+// Pedra quebrada: cada uma sai com um formato.
+const rocha = () => {
+  const g = new THREE.IcosahedronGeometry(0.11, 2), p = g.attributes.position, f = Math.random() * 50, ex = 0.75 + Math.random() * 0.5
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i)
+    const n = 1 + 0.2 * Math.sin(x * 31 + f) * Math.cos(y * 27 + f) + 0.13 * Math.sin(z * 58 + x * 40 + f) + 0.06 * Math.sin(y * 110 + f)
+    p.setXYZ(i, x * n * ex, y * n, z * n * 0.8)
+  }
+  g.computeVertexNormals()
+  return g
+}
 const coracao = (c = 0xd01a2e): THREE.Object3D => forma((s) => { s.moveTo(0, -0.45); s.bezierCurveTo(-0.75, 0.05, -0.45, 0.6, 0, 0.25); s.bezierCurveTo(0.45, 0.6, 0.75, 0.05, 0, -0.45) }, mat(c, 0.1, 0.22, 0.25))
 
 export const MODELOS = {
@@ -135,7 +146,7 @@ export const MODELOS = {
     for (let i = 0; i < 8; i++) p.push([Math.cos((i * Math.PI) / 4) * (i % 2 ? 0.07 : 0.24), Math.sin((i * Math.PI) / 4) * (i % 2 ? 0.07 : 0.24)])
     return grupo(lamina(p, 0.015))
   },
-  pedra: () => peca(new THREE.DodecahedronGeometry(0.11, 0), mat(0x8b8780, 0, 0.95)),
+  pedra: () => peca(rocha(), mat(0x5d5850, 0, 0.95)),
   carta: () => grupo(peca(caixa(0.26, 0.38, 0.012), mat(0xf4efe2, 0, 0.5)), peca(new THREE.CircleGeometry(0.07, 20), mat(0xb5121f, 0, 0.5, 0.5), 0, 0, 0.012)),
   arpeu: () => {
     const g = grupo(peca(vara(0.028, 0.34), ferro()))

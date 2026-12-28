@@ -9,12 +9,14 @@ import type { Elemento } from './catalogo'
 export type Ponto3D = { p: V; u: number; errou: boolean }
 
 export const CORES: Record<Elemento, { a: Cor; b: Cor; escuro: Cor }> = {
-  sangue: { a: 0xe0142c, b: 0xff5a4a, escuro: 0x4a0410 },
-  morte: { a: 0x8d86a0, b: 0xd8d4e6, escuro: 0x0c0a12 },
-  conhecimento: { a: 0xffc23d, b: 0xffecb0, escuro: 0x4a2f08 },
-  energia: { a: 0x8a4dff, b: 0x59c8ff, escuro: 0x1c0b45 },
-  medo: { a: 0xdfe6f5, b: 0xffffff, escuro: 0x07070c },
+  sangue: { a: 0xa8121e, b: 0xc8443a, escuro: 0x24040a },
+  morte: { a: 0x6e6880, b: 0xaaa4ba, escuro: 0x0c0a12 },
+  conhecimento: { a: 0xc08f3a, b: 0xe2cb96, escuro: 0x1c1306 },
+  energia: { a: 0x7440dc, b: 0x4a9fd6, escuro: 0x0f0726 },
+  medo: { a: 0xaab0c0, b: 0xd6dae4, escuro: 0x07070c },
 }
+
+export const VIVO: Cor = 0x86040a // sangue líquido
 
 export class Palco {
   m: Motor
@@ -76,14 +78,39 @@ export class Palco {
     this.solta(p, n, { cor, tipo: 'fumaca', vel: o.vel ?? 0.8, tam: o.tam ?? 0.7, cresce: 2.4, vida: o.vida ?? 1.4, alfa: o.alfa ?? 0.6, sobe: o.sobe ?? 0.5, arrasto: 1.6, giro: sorteio(-0.8, 0.8), turb: this.u * 0.6, dir: o.dir, abre: o.abre, raio: o.raio })
   }
   fogo(p: V, n: number, o: { cor?: Cor; vel?: number; vida?: number; tam?: number; dir?: number; abre?: number; raio?: number; sobe?: number } = {}) {
-    this.solta(p, n, { cor: o.cor ?? 0xff6a12, tipo: 'fogo', soma: true, alfa: 0.7, vel: o.vel ?? 1.2, tam: o.tam ?? 0.6, cresce: 1.7, vida: o.vida ?? 0.6, sobe: o.sobe ?? 1.4, arrasto: 1.2, giro: sorteio(-1, 1), dir: o.dir, abre: o.abre, raio: o.raio })
+    this.solta(p, n, { cor: o.cor ?? 0xff6a12, tipo: 'fogo', soma: true, alfa: 0.45, vel: o.vel ?? 1.2, tam: o.tam ?? 0.6, cresce: 1.7, vida: o.vida ?? 0.6, sobe: o.sobe ?? 1.4, arrasto: 1.2, giro: sorteio(-1, 1), dir: o.dir, abre: o.abre, raio: o.raio })
   }
+  // Sangue espirrando: gotas de todo tamanho (muitas miúdas, poucas grandes), fios que esticam no ar
+  // e se partem, e uma névoa fina. Tudo cai e mancha o chão.
   sangue(p: V, n: number, o: { vel?: number; dir?: number; abre?: number; poca?: number; cor?: Cor } = {}) {
-    const cor = o.cor ?? 0xa80d1c
-    this.solta(p, n, { cor, tipo: 'gota', vel: o.vel ?? 2.6, tam: 0.1, vida: 1.5, sobe: 3.2, g: 9, chao: true, dir: o.dir, abre: o.abre })
-    this.solta(p, Math.ceil(n / 4), { cor: [cor, 0x3a0308], tipo: 'fumaca', vel: (o.vel ?? 2.6) * 0.5, tam: 0.35, cresce: 1.8, vida: 0.5, alfa: 0.55, dir: o.dir, abre: o.abre })
-    if (o.poca) this.poca(p, o.poca, cor, 3)
+    const cor = o.cor ?? VIVO, u = this.u, vel = o.vel ?? 2.6, abre = o.abre ?? 0.5
+    const rumo = () => (o.dir === undefined ? sorteio(0, 6.283) : o.dir + (Math.random() + Math.random() - 1) * abre)
+    const gota = (a: number, v: number, sobe: number, tam: number) => this.por({ p, v: v3(Math.cos(a) * v * u, Math.sin(a) * v * u, sobe * u), cor, tam: [tam * u, tam * u], vida: 1.5, tipo: 'gota', g: 9 * u, chao: true })
+    for (let i = 0; i < n * 1.6; i++) {
+      const g = Math.pow(Math.random(), 3)
+      gota(rumo(), vel * sorteio(0.2, 1.35) * (1 - g * 0.5), sorteio(0.3, 3), 0.03 + 0.11 * g)
+    }
+    for (let j = 0; j < Math.max(1, n / 8); j++) {
+      const a = rumo(), v = vel * sorteio(0.7, 1.4), z = sorteio(0.8, 2.8), torce = sorteio(-0.22, 0.22), grosso = sorteio(0.05, 0.095)
+      for (let i = 0; i < 12; i++) { const s = Math.min(1, (i + sorteio(-0.45, 0.45)) / 11); gota(a + torce * s + sorteio(-0.05, 0.05), v * (0.35 + 0.65 * s), z * (0.6 + 0.4 * s) * sorteio(0.85, 1.1), grosso * (1 - s * 0.5) * sorteio(0.5, 1.25)) }
+    }
+    this.solta(p, Math.ceil(n / 6), { cor: [0x7a0610, 0x2a0205], tipo: 'fumaca', vel: vel * 0.5, tam: 0.28, cresce: 2, vida: 0.45, alfa: 0.35, dir: o.dir, abre: o.abre })
+    if (o.poca) this.poca(p, o.poca, cor, 7)
   }
+  // Esguicho que pulsa, feito artéria.
+  esguicho(p: V, dir: number, dur = 0.8, forca = 1, cor: Cor = VIVO) {
+    const u = this.u, f = sorteio(0, 6)
+    let t = 0
+    this.m.anim(dur, (k, _t, dt) => {
+      for (t += dt * 170; t >= 1; t--) {
+        const pulso = (0.55 + 0.45 * Math.abs(Math.sin(k * dur * 7 + f))) * (1 - k * 0.6), a = dir + Math.sin(k * 9 + f) * 0.16 + sorteio(-0.05, 0.05), v = 3.6 * forca * pulso * sorteio(0.92, 1.05)
+        const tam = sorteio(0.05, 0.085) * u
+        this.por({ p, v: v3(Math.cos(a) * v * u, Math.sin(a) * v * u, 2.6 * pulso * u), cor, tam: [tam, tam], vida: 1.5, tipo: 'gota', g: 9 * u, chao: true })
+      }
+    })
+  }
+  // Fio de sangue que corre por um caminho.
+  veio(dur: number, caminho: Parameters<Motor['fio']>[2], grossura: Parameters<Motor['fio']>[3], noChao = false, pedacos?: number) { this.m.fio(dur, VIVO, caminho, grossura, noChao, pedacos) }
   // Solta partículas durante um tempo.
   jorro(dur: number, porSegundo: number, fn: (k: number) => void) {
     let falta = 0
@@ -93,7 +120,7 @@ export class Palco {
   // ---- Formas ----
   plano(t: Plano, p: V, raio: number, dur: number, o: Parameters<Motor['plano']>[4]) { return this.m.plano(t, p, raio * this.u, dur, o) }
   onda(p: V, raio: number, cor: Cor, dur = 0.7, alfa = 1) { this.plano('onda', v3(p.x, p.y, p.z + 2), raio, dur, { cor, soma: true, alfa, ordem: 5 }) }
-  poca(p: V, raio: number, cor: Cor, dur: number, brilho: Cor = 0xffffff) { this.plano('poca', v3(p.x, p.y, 0.5), raio, dur, { cor, cor2: brilho, par: [sorteio(0, 50), 0, 0, 0], ordem: 1, alfa: 0.95 }) }
+  poca(p: V, raio: number, cor: Cor, dur: number) { this.m.poca(p, raio * this.u, cor, dur) }
   espiral(p: V, raio: number, dur: number, o: { cor?: Cor; cor2?: Cor; bracos?: number; torce?: number; gira?: number; alfa?: number; fecha?: boolean; soma?: boolean; z?: number } = {}) {
     this.plano('espiral', v3(p.x, p.y, (o.z ?? 0) * this.u + 1), raio, dur, { cor: o.cor ?? 0x0b0910, cor2: o.cor2 ?? 0x6f6780, par: [o.bracos ?? 3, o.torce ?? 7, o.gira ?? 4, o.fecha ? 1 : 0], soma: o.soma, alfa: o.alfa ?? 0.92, ordem: o.soma ? 5 : 3 })
   }
@@ -118,14 +145,15 @@ export class Palco {
     const tex = new THREE.CanvasTexture(desenhoDoCirculo(el))
     const g = new THREE.Group()
     const mk = (c: Cor, soma: boolean) => {
-      const m = new THREE.MeshBasicMaterial({ map: tex, color: soma ? c : linear(c), transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })
+      const m = new THREE.MeshBasicMaterial({ map: tex, color: linear(c), transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false })
       if (soma) Object.assign(m, { blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor })
       return m
     }
     const r = raio * this.u
     const chao = new THREE.Mesh(new THREE.PlaneGeometry(r * 2.06, r * 2.06), mk(CORES[el].escuro, false))
-    const luz = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), mk(cor, true))
-    const alto = new THREE.Mesh(new THREE.PlaneGeometry(r * 1.5, r * 1.5), mk(cor, true))
+    const fraca = new THREE.Color(cor).multiplyScalar(0.8).getHex()
+    const luz = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), mk(fraca, true))
+    const alto = new THREE.Mesh(new THREE.PlaneGeometry(r * 1.5, r * 1.5), mk(fraca, true))
     for (const [i, x] of [chao, luz, alto].entries()) { x.renderOrder = 1 + i; g.add(x) }
     g.position.set(p.x, p.y, 1)
     this.m.objeto(g, dur, (k, t) => {
@@ -150,8 +178,28 @@ export class Palco {
     this.m.objeto(fora, dur, (k, t) => passo(fora, k, t))
   }
   // Símbolo 3D que sobe do token, gira e some.
+  // O que era ícone (cérebro, coração, olho…) agora é sensação: teia, fresta, vulto, sombra.
+  penumbra(p: V, raio: number, dur: number, alfa = 0.8, cor: Cor = 0x050408) { this.plano('penumbra', v3(p.x, p.y, 0.4), raio, dur, { cor, par: [sorteio(0, 50), 0, 0, 0], ordem: 0, alfa }) }
+  trama(p: V, raio: number, dur: number, cor: Cor, o: { malha?: number; batida?: number; alfa?: number } = {}) { this.plano('trama', v3(p.x, p.y, 0.3 * this.u), raio, dur, { cor, cor2: 0x050407, par: [sorteio(0, 50), o.malha ?? 3.6, o.batida ?? 5, 0], ordem: 5, alfa: o.alfa ?? 1 }) }
+  fresta(p: V, raio: number, dur: number, cor: Cor, gira = Math.PI / 2) { this.plano('fresta', v3(p.x, p.y, 0.4 * this.u), raio, dur, { cor, par: [sorteio(0, 50), 0, 0, 0], gira, ordem: 6 }) }
+  espectro(p: V, raio: number, dur: number, cor: Cor, segue?: () => V) { this.plano('espectro', v3(p.x, p.y, 0.35 * this.u), raio, dur, { cor, par: [sorteio(0, 50), 0, 0, 0], ordem: 6, segue }) }
+  tempo(p: V, raio: number, dur: number, cor: Cor = 0xaaa4ba, rapido = 1) { this.plano('tempo', v3(p.x, p.y, 0.3 * this.u), raio, dur, { cor, par: [sorteio(0, 50), 0, rapido, 0], ordem: 5 }) }
+  // Fumaça escura que sobe e se desfaz.
+  assombro(p: V, dur: number, cor: Cor | [Cor, Cor] = [0x15131a, 0x040306], raio = 0.45) { this.jorro(dur, 15, () => this.fumaca(this.perto(p, raio, 0.1), 1, cor, { tam: 0.32, vida: 1.5, vel: 0.35, sobe: 1.1, alfa: 0.5 })) }
   simbolo(m: Modelo, p: V, o: { cor?: Cor; dur?: number; tam?: number; gira?: number; z?: number; em?: number; pulsa?: boolean } = {}) {
+    const dur = (o.dur ?? 1.5) * 1.25, r = (o.tam ?? 0.7) * 1.15
     this.em(o.em ?? 0, () => {
+      if (m === 'cerebro') this.trama(p, r, dur, 0xc9b48a)
+      else if (m === 'coracao') this.trama(p, r, dur, 0xa3101a, { malha: 3, batida: 9 })
+      else if (m === 'olho' || m === 'espelho') this.fresta(p, r, dur, o.cor ?? CORES.conhecimento.a, sorteio(1.2, 1.9))
+      else if (m === 'relogio') this.tempo(p, r * 1.1, dur, 0xaaa4ba, 1.6)
+      else if (m === 'caveira' || m === 'mascara') { this.penumbra(p, r * 1.5, dur); this.assombro(p, dur * 0.6); this.espectro(p, r, dur, 0x8d919c) }
+      else if (m === 'engrenagem' || m === 'cubo' || m === 'trevo' || m === 'nota') this.plano('chuvisco', v3(p.x, p.y, 0.4 * this.u), r * 0.9, dur, { cor: CORES.energia.a, cor2: CORES.energia.b, soma: true, par: [22, 0, 0, 0], ordem: 6 })
+      else if (m === 'algema' || m === 'gaiola') this.peca3d(m, p, o)
+    })
+  }
+  peca3d(m: Modelo, p: V, o: { cor?: Cor; dur?: number; tam?: number; gira?: number; z?: number; em?: number; pulsa?: boolean } = {}) {
+    this.em(0, () => {
       const tam = (o.tam ?? 0.7) * this.u
       this.objeto(m, o.dur ?? 1.5, (g, k, t) => {
         const e = faixa(k, 0, 0.2), f = 1 - faixa(k, 0.8, 1)
@@ -249,6 +297,7 @@ export class Palco {
     this.clarao(p, 0xff5a3c, 0.7 * f, 0.16, 0.7)
     this.sangue(p, Math.round(14 * f), { vel: 2.8 * f, dir, abre: 0.8 })
     this.fagulhas(p, Math.round(6 * f), 0xffc27a, { vel: 4, dir: dir === undefined ? undefined : dir + Math.PI, abre: 1 })
+    if (f > 1.15) this.esguicho(p, dir ?? sorteio(0, 6.283), 0.5 * f, 0.8)
     this.som('impacto-carne', 0.8)
     if (this.critico) { this.onda(p, 1.5, 0xff5030, 0.5); this.m.tremer(0.6) }
   }
@@ -342,21 +391,33 @@ export class Palco {
   }
   // Laço/anel que aperta em volta do alvo.
   laco(p: V, cor: Cor, dur: number, o: { z?: number; r?: number; em?: number; grosso?: number; volta?: number } = {}) {
-    this.em(o.em ?? 0, () => this.m.tubo(dur, cor, (s, k, t) => {
-      const r = (o.r ?? 0.55) * this.u * (2 - chega(faixa(k, 0, 0.3))), a = s * 6.4 * chega(faixa(k, 0, 0.3)) + t * (o.volta ?? 1.5)
-      return v3(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, ((o.z ?? 0.4) + Math.sin(a * 2 + t * 3) * 0.07) * this.u)
-    }, () => (o.grosso ?? 0.045) * this.u, { emite: cor, brilho: 1.3, soma: true }))
+    this.em(o.em ?? 0, () => this.plano('anel', v3(p.x, p.y, (o.z ?? 0.4) * this.u), (o.r ?? 0.55) * 1.65, dur, { cor, par: [sorteio(0, 50), (o.volta ?? 1.5) * 0.4, 0, 0], ordem: 6 }))
   }
   // Fluido/energia correndo de um pro outro.
   fluxo(a: V, b: V, dur: number, o: { cor: Cor | [Cor, Cor]; tipo?: Particula['tipo']; soma?: boolean; taxa?: number; tam?: number; arco?: number }, chegou?: () => void) {
     const ini = this.alto(a, 0.35), fim = this.alto(b, 0.35), viaja = Math.max(0.3, ini.distanceTo(fim) / (7 * this.u))
+    if ((o.tipo ?? 'gota') === 'gota') {
+      // Líquido: cordões que saem de um, serpenteiam e são puxados pro outro, com o pulso correndo dentro.
+      const n = (o.taxa ?? 60) > 80 ? 4 : 3, g = this.angulo(a, b), total = dur + viaja, cor = Array.isArray(o.cor) ? o.cor[0] : o.cor, grosso = (o.tam ?? 0.14) * 0.2 * this.u
+      const partes = Math.min(200, Math.max(40, Math.round(ini.distanceTo(fim) / (0.026 * this.u))))
+      for (let i = 0; i < n; i++) {
+        const f = sorteio(0, 6), abre = (i - (n - 1) / 2) * 0.2 * this.u, z = sorteio(0.4, 1) * (o.arco ?? 0.7) * this.u
+        this.m.fio(total, cor, (s, k, t) => {
+          const cabeca = faixa(k * total, i * 0.08, i * 0.08 + viaja), rabo = faixa(k * total, dur * 0.85, total * 0.99), x = rabo + (cabeca - rabo) * s, arco = Math.sin(x * Math.PI)
+          const w = arco * (abre + (Math.sin(x * 7 - t * 3 + f) * 0.09 + Math.sin(x * 17 - t * 5 + f * 2) * 0.03) * this.u), q = ini.clone().lerp(fim, x)
+          return v3(q.x - Math.sin(g) * w, q.y + Math.cos(g) * w, q.z + z * arco)
+        }, (s, k) => grosso * (0.75 + 0.2 * Math.sin(s * 11 + f) + 0.55 * Math.pow(Math.max(0, Math.sin(s * 9 - k * total * 9 + f)), 4)), false, partes)
+      }
+      if (chegou) this.em(viaja, chegou)
+      return
+    }
     this.jorro(dur, o.taxa ?? 60, () => {
       const lado = sorteio(-0.3, 0.3) * this.u, z = sorteio(0.3, 1) * (o.arco ?? 0.7) * this.u, ang = this.angulo(a, b), sai = this.perto(ini, 0.25, 0.35)
       const t = (o.tam ?? 0.14) * this.u * sorteio(0.6, 1.3)
       this.m.anim(viaja, (k) => {
         const p = sai.clone().lerp(fim, suave(k)); const arco = Math.sin(k * Math.PI)
         p.x += -Math.sin(ang) * lado * arco * 2; p.y += Math.cos(ang) * lado * arco * 2; p.z += z * arco
-        this.por({ p, cor: o.cor, tam: [t, t * 0.6], vida: 0.09, tipo: o.tipo ?? 'gota', soma: o.soma, alfa: 0.95 })
+        this.por({ p, cor: o.cor, tam: [t, t * 0.6], vida: (o.tipo ?? 'gota') === 'gota' ? 0.17 : 0.09, tipo: o.tipo ?? 'gota', soma: o.soma, alfa: 0.95 })
       })
     })
     if (chegou) this.em(viaja, chegou)
@@ -379,11 +440,13 @@ export class Palco {
     this.som('cura')
     this.feixe(p, 0.55, cor, dur, 0.55)
     this.onda(p, 1.1, cor, 0.8, 0.8)
-    this.subindo(p, dur * 0.7, 15, { cor, tipo: 'cruz', tam: 0.24, vida: 1.1, soma: false })
-    this.subindo(p, dur * 0.8, 26, { cor: [0xffffff, cor], tipo: 'estrela', tam: 0.18 })
+    this.jorro(dur * 0.8, 16, () => this.fumaca(this.perto(p, 0.45, 0.1), 1, [cor, 0x14201a], { tam: 0.34, vida: 1.4, vel: 0.3, sobe: 1, alfa: 0.42 }))
+    this.subindo(p, dur * 0.8, 20, { cor, tipo: 'estrela', tam: 0.2 })
   }
   // Mão que conjura: um brilho do elemento junta antes de sair.
   conjura(el: Elemento, dur = 0.5) {
+    this.penumbra(this.de.p, 1.5, dur + 1.8, 0.75)
+    for (const a of this.alvos) if (a.p.distanceTo(this.de.p) > 1) this.penumbra(a.p, 1.35, dur + 2.8, 0.7)
     this.circulo(this.de.p, 0.95, el, dur + 0.9)
     this.sugar(this.de.p, 0.9, dur, 45, el === 'morte' ? { cor: 0x15121c, tipo: 'cinza', soma: false, tam: 0.14 } : { cor: CORES[el].b })
   }
