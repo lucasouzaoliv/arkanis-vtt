@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
+import EnviarBiblioteca from './EnviarBiblioteca'
 import { useAuth, type StatusAcesso } from '../lib/AuthContext'
 
 type Pedido = { user_id: string; status: StatusAcesso; email: string | null; nome: string | null; criado_em: string; decidido_em: string | null }
@@ -86,6 +87,7 @@ export default function PedidosDeAcesso() {
         <h2>Contas</h2>
         <ul>{outros.map(linha)}</ul>
       </section>
+      <EnviarBiblioteca />
     </main>
   )
 }

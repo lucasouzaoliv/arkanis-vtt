@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faCaretDown, faCaretRight, faCheck, faFileAudio, faFloppyDisk, faPalette, faRotateLeft, faTrash, faVolumeHigh, faXmark } from '@fortawesome/free-solid-svg-icons'
+import { faBookOpen, faCaretDown, faCaretRight, faCheck, faFileAudio, faFloppyDisk, faPalette, faRotateLeft, faTrash, faVolumeHigh, faXmark } from '@fortawesome/free-solid-svg-icons'
 import Janela, { Campo, Deslizante } from './Janela'
 import type { Cena } from './cenas'
 import { caixaDoArrasto } from './desenhos'
 import { PADRAO_SOM, porcentagemNoPonto, volumeParaOuvintes, type SomAmbiente } from './sons'
+import JanelaSons from './JanelaSons'
 import { enviarSom, useTocarSons, type useSons } from './useSons'
 import { useVolumesDoUsuario } from './volumesDoUsuario'
 import { volumeFinal } from './playlists'
@@ -285,7 +286,9 @@ function FormularioSom({ form, userId, onMudar, onSalvar, onFechar }: {
 }) {
   const [aviso, setAviso] = useState<string | null>(null)
   const arquivo = useRef<HTMLInputElement>(null)
+  const [biblioteca, setBiblioteca] = useState(false)
   return (
+    <>
     <Janela titulo={form.editando ? 'Editar Som Ambiente' : 'Criar Som Ambiente'} icone={faVolumeHigh} largura={520} inicial={{ x: Math.max(16, window.innerWidth - 600), y: 50 }} onFechar={onFechar}>
       <form
         className="janela-form"
@@ -309,6 +312,9 @@ function FormularioSom({ form, userId, onMudar, onSalvar, onFechar }: {
               <input value={form.url} placeholder="Link do YouTube ou do áudio, ou escolha o arquivo" aria-label="Caminho do Arquivo de Origem" onChange={(e) => onMudar({ ...form, url: e.target.value })} />
               <button type="button" className="combate-icone" aria-label="Escolher arquivo de áudio" title="Escolher arquivo" onClick={() => arquivo.current?.click()}>
                 <FontAwesomeIcon icon={faFileAudio} />
+              </button>
+              <button type="button" className="combate-icone" aria-label="Biblioteca de Sons" title="Biblioteca de Sons" onClick={() => setBiblioteca(true)}>
+                <FontAwesomeIcon icon={faBookOpen} />
               </button>
               <input
                 ref={arquivo}
@@ -343,5 +349,14 @@ function FormularioSom({ form, userId, onMudar, onSalvar, onFechar }: {
         <button type="submit" className="janela-botao"><FontAwesomeIcon icon={faFloppyDisk} /> {form.editando ? 'Atualizar Som Ambiente' : 'Criar Som Ambiente'}</button>
       </form>
     </Janela>
+    {biblioteca && (
+      <JanelaSons
+        dica="Ouça antes (só você ouve) e clique em Usar."
+        escolhidos={[form.url]}
+        onEscolher={(s) => { onMudar({ ...form, url: s.url, name: !form.name.trim() || /^Som Ambiente \(\d+\)$/.test(form.name) ? s.nome : form.name }); setAviso(null); setBiblioteca(false) }}
+        onFechar={() => setBiblioteca(false)}
+      />
+    )}
+    </>
   )
 }

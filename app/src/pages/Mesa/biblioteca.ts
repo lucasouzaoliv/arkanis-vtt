@@ -1,3 +1,5 @@
+import { enderecoDaBiblioteca, linhasDaBiblioteca } from './bibliotecaExtra'
+
 // Biblioteca de Tokens (pedido da Millie, 07/10): tokens prontos dos pacotes dela, servidos junto
 // com o site (public/biblioteca). Procura por código (#042), nome, coleção ou palavras como
 // "mulher", "homem", "monstro", "sangue". Regras puras, testadas.
@@ -11,16 +13,19 @@ export type TokenBiblioteca = {
   variante?: boolean
   w: number
   h: number
+  // Só os que moram no Supabase (Arquivos Secretos): o endereço completo.
+  url?: string
+  mini?: string
 }
 
-export const imagemDaBiblioteca = (t: Pick<TokenBiblioteca, 'id'>) => `/biblioteca/img/${t.id}.webp`
-export const miniaturaDaBiblioteca = (t: Pick<TokenBiblioteca, 'id'>) => `/biblioteca/mini/${t.id}.webp`
+export const imagemDaBiblioteca = (t: Pick<TokenBiblioteca, 'id' | 'url'>) => t.url ?? `/biblioteca/img/${t.id}.webp`
+export const miniaturaDaBiblioteca = (t: Pick<TokenBiblioteca, 'id' | 'mini'>) => t.mini ?? `/biblioteca/mini/${t.id}.webp`
 
 // Arrastar da Biblioteca direto pra mesa.
 export const TIPO_ARRASTO_BIBLIOTECA = 'application/x-arkanis-biblioteca'
 
 let cache: Promise<TokenBiblioteca[]> | null = null
-export function carregarBiblioteca(): Promise<TokenBiblioteca[]> {
+function carregarDoSite(): Promise<TokenBiblioteca[]> {
   cache ??= fetch('/biblioteca/indice.json')
     .then((r) => (r.ok ? r.json() : []))
     .catch(() => {
@@ -28,6 +33,18 @@ export function carregarBiblioteca(): Promise<TokenBiblioteca[]> {
       return []
     })
   return cache
+}
+
+// Os do site e, na frente, os que estão no Supabase. Se um dos dois falhar, o outro aparece.
+export async function carregarBiblioteca(): Promise<TokenBiblioteca[]> {
+  const [doSite, extras] = await Promise.all([carregarDoSite(), linhasDaBiblioteca('token').catch(() => [])])
+  return [
+    ...extras.map((l) => {
+      const url = enderecoDaBiblioteca(l.arquivo)
+      return { ...(l.dados as Omit<TokenBiblioteca, 'url' | 'mini'>), id: l.id, url, mini: l.mini ? enderecoDaBiblioteca(l.mini) : url }
+    }),
+    ...doSite,
+  ]
 }
 
 const normal = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -57,7 +74,7 @@ const FAMILIAS: string[][] = [
   ['celular', 'celulares', 'telefone'],
   ['mochila', 'mochilas', 'bolsa', 'bolsas'],
   ['livro', 'livros', 'caderno', 'diario', 'manual'],
-  ['carro', 'carros', 'veiculo', 'onibus'],
+  ['carro', 'carros', 'veiculo', 'veiculos', 'onibus'],
   ['documento', 'documentos', 'papel', 'papeis', 'carta'],
   ['remedio', 'remedios', 'pilulas', 'medicamento', 'cura'],
 ]

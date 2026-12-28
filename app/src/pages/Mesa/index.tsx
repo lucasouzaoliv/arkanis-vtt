@@ -13,6 +13,7 @@ import PainelCenas, { CriarPasta } from './PainelCenas'
 import EditorCena from './EditorCena'
 import { enviarImagemDaCena, useCenas } from './useCenas'
 import { useMiniaturas } from './useMiniaturas'
+import { cenaDoMapa, type MapaBiblioteca } from './bibliotecaExtra'
 import { baixarBackup } from '../../lib/backup'
 import { useObjetos, type Ping } from './useObjetos'
 import { useDesenhos } from './useDesenhos'
@@ -488,8 +489,8 @@ export default function Mesa() {
     cenas.setVendo(c.id === cenas.ativa ? null : c.id)
   }
 
-  async function criarCena(nome: string, pastaId: string | null) {
-    const nova = await cenas.criarCena({ name: nome, folder_id: pastaId })
+  async function criarCena(nome: string, pastaId: string | null, mapa: MapaBiblioteca | null) {
+    const nova = await cenas.criarCena({ name: nome, folder_id: pastaId, ...(mapa ? { ...cenaDoMapa(mapa), miniatura_url: mapa.mini } : {}) })
     if (nova) setEditandoCena(nova.id)
   }
 

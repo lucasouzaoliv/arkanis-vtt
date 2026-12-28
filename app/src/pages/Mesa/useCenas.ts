@@ -75,7 +75,7 @@ export function useCenas(campanhaId: string | undefined, ativaInicial: string | 
   )
 
   const criarCena = useCallback(
-    async (campos: Partial<CamposCena> & { name: string }) => {
+    async (campos: Partial<CamposCena> & { name: string; miniatura_url?: string }) => {
       if (!campanhaId) return null
       const { data } = await supabase.from('scenes').insert({ ...campos, campaign_id: campanhaId }).select(CAMPOS_CENA).single()
       if (data) setCenas((l) => trocar(l, data as Cena))
@@ -84,7 +84,7 @@ export function useCenas(campanhaId: string | undefined, ativaInicial: string | 
     [campanhaId],
   )
 
-  const salvarCena = useCallback(async (id: string, campos: Partial<CamposCena> & { miniatura_url?: string }) => {
+  const salvarCena = useCallback(async (id: string, campos: Partial<CamposCena> & { miniatura_url?: string | null }) => {
     const { data, error } = await supabase.from('scenes').update(campos).eq('id', id).select(CAMPOS_CENA).single()
     if (data) setCenas((l) => trocar(l, data as Cena))
     return !error

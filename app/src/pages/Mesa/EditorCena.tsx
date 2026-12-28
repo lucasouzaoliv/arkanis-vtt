@@ -1,8 +1,10 @@
 import { recortarImagem } from '../../components/RecortarImagem'
 import { useEffect, useRef, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faBorderAll, faCubes, faFileImage, faFloppyDisk, faImage, faMap, faSun } from '@fortawesome/free-solid-svg-icons'
+import { faBookOpen, faBorderAll, faCubes, faFileImage, faFloppyDisk, faImage, faMap, faSun } from '@fortawesome/free-solid-svg-icons'
 import Janela, { Campo, CampoCor, CampoNumero, Deslizante } from './Janela'
+import JanelaMapas from './JanelaMapas'
+import { carregarMapas, cenaDoMapa, versoesDoMapa, type MapaBiblioteca } from './bibliotecaExtra'
 import { camposDaCena, celulaDaGrade, colunasDoTamanho, linhasSugeridas, CLIMAS, COR_PADRAO_CLIMA, type Cena, type CamposCena, type Clima, type EstiloGrade, type TipoGrade } from './cenas'
 
 type Aba = 'basicos' | 'grade' | 'ambiente' | 'diversos'
@@ -33,7 +35,7 @@ const ESTILOS_GRADE: { id: EstiloGrade; rotulo: string }[] = [
 export default function EditorCena({ cena, jogadores, onSalvar, onImagem, onFechar }: {
   cena: Cena
   jogadores: { userId: string; rotulo: string }[]
-  onSalvar: (campos: CamposCena) => Promise<boolean>
+  onSalvar: (campos: CamposCena & { miniatura_url?: string | null }) => Promise<boolean>
   onImagem: (arquivo: File) => Promise<string | null>
   onFechar: () => void
 }) {
@@ -53,6 +55,15 @@ export default function EditorCena({ cena, jogadores, onSalvar, onImagem, onFech
     img.onload = () => setMapa({ w: img.naturalWidth || MAPA_PADRAO.w, h: img.naturalHeight || MAPA_PADRAO.h })
     img.src = rascunho.background_url
   }, [rascunho.background_url])
+
+  // Biblioteca de Mapas: a grade vem junto; e as versões (dia, noite, chuva…) do mapa que está aqui.
+  const [biblioteca, setBiblioteca] = useState(false)
+  const [mapas, setMapas] = useState<MapaBiblioteca[]>([])
+  useEffect(() => {
+    carregarMapas().then(setMapas, () => {})
+  }, [])
+  const versoes = versoesDoMapa(mapas, rascunho.background_url)
+  const usarMapa = (m: MapaBiblioteca) => setRascunho((r) => ({ ...r, ...cenaDoMapa(m) }))
 
   const mudar = <K extends keyof CamposCena>(k: K, v: CamposCena[K]) => setRascunho((r) => ({ ...r, [k]: v }))
 
@@ -90,7 +101,9 @@ export default function EditorCena({ cena, jogadores, onSalvar, onImagem, onFech
     const comGrade = rascunho.grid_colunas || rascunho.grid_linhas
       ? { ...rascunho, grid_colunas: colunas, grid_linhas: linhas, grid_size: Math.max(1, Math.round(celula.w)) }
       : rascunho
-    const ok = await onSalvar({ ...comGrade, name: rascunho.name.trim() || cena.name })
+    // Trocou a imagem: a miniatura antiga sai (a da biblioteca já existe; a de um envio é feita depois).
+    const mini = rascunho.background_url === cena.background_url ? {} : { miniatura_url: mapas.find((m) => m.url === rascunho.background_url)?.mini ?? null }
+    const ok = await onSalvar({ ...comGrade, name: rascunho.name.trim() || cena.name, ...mini })
     setSalvando(false)
     setAviso(ok ? 'Alterações salvas.' : 'Não deu pra salvar.')
   }
@@ -119,6 +132,7 @@ export default function EditorCena({ cena, jogadores, onSalvar, onImagem, onFech
   )
 
   return (
+    <>
     <Janela titulo={`Cena: ${cena.name}`} icone={faMap} largura={600} onFechar={onFechar}>
       <nav className="janela-abas" role="tablist">
         {ABAS.map((a) => (
@@ -159,12 +173,22 @@ export default function EditorCena({ cena, jogadores, onSalvar, onImagem, onFech
                   <button type="button" aria-label="Escolher imagem" onClick={() => arquivoRef.current?.click()}>
                     <FontAwesomeIcon icon={faFileImage} />
                   </button>
+                  <button type="button" aria-label="Biblioteca de Mapas" title="Biblioteca de Mapas" onClick={() => setBiblioteca(true)}>
+                    <FontAwesomeIcon icon={faBookOpen} />
+                  </button>
                   {rascunho.background_url && (
                     <button type="button" className="janela-link" onClick={() => mudar('background_url', null)}>Tirar</button>
                   )}
                   <input ref={arquivoRef} type="file" accept="image/*" hidden onChange={(e) => { escolherImagem(e.target.files?.[0]); e.target.value = '' }} />
                 </div>
               </Campo>
+              {versoes.length > 1 && (
+                <Campo rotulo="Clima do Mapa" dica="O mesmo mapa em outro clima ou horário. Os tokens ficam onde estão.">
+                  <select value={rascunho.background_url ?? ''} aria-label="Clima do Mapa" onChange={(e) => { const m = versoes.find((v) => v.url === e.target.value); if (m) mudar('background_url', m.url) }}>
+                    {versoes.map((v) => <option key={v.id} value={v.url}>{v.versao}</option>)}
+                  </select>
+                </Campo>
+              )}
               <Campo rotulo="Cor de Fundo" dica="Aparece atrás da imagem, ou no lugar dela quando não há imagem.">
                 <CampoCor rotulo="Cor de Fundo" valor={rascunho.background_color} onMudar={(v) => mudar('background_color', v)} />
               </Campo>
@@ -280,5 +304,14 @@ export default function EditorCena({ cena, jogadores, onSalvar, onImagem, onFech
         <FontAwesomeIcon icon={faFloppyDisk} /> {salvando ? 'Salvando…' : 'Salvar Alterações'}
       </button>
     </Janela>
+    {biblioteca && (
+      <JanelaMapas
+        dica="Clique pra usar nesta cena; a grade já entra certa. Depois é só salvar."
+        escolhido={rascunho.background_url}
+        onEscolher={(m) => { usarMapa(m); setBiblioteca(false) }}
+        onFechar={() => setBiblioteca(false)}
+      />
+    )}
+    </>
   )
 }

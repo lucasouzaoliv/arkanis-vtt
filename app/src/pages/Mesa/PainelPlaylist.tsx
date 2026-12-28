@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { usePastasFechadas } from './pastasFechadas'
 import {
-  faBold, faCheck, faChevronDown, faChevronRight, faCircleArrowRight, faFileAudio, faFloppyDisk, faFolder, faFolderOpen, faItalic,
+  faBold, faBookOpen, faCheck, faChevronDown, faChevronRight, faCircleArrowRight, faFileAudio, faFloppyDisk, faFolder, faFolderOpen, faItalic,
   faListOl, faListUl, faMagnifyingGlass, faMusic, faPenToSquare, faPlay, faPlus, faRepeat, faShuffle, faStop, faTrash, faUnderline, faVolumeHigh,
 } from '@fortawesome/free-solid-svg-icons'
 import Janela, { Campo, Deslizante } from './Janela'
@@ -13,6 +13,7 @@ import { sanitizarHtml } from './chat'
 import { CANAIS, MODOS, proximoModo, type Canal, type ModoPlayback, type Playlist, type SomPlaylist } from './playlists'
 import type { usePlaylists } from './usePlaylists'
 import { enviarSom } from './useSons'
+import JanelaSons from './JanelaSons'
 import { salvarVolume, useVolumesDoUsuario } from './volumesDoUsuario'
 
 type Api = ReturnType<typeof usePlaylists>
@@ -28,6 +29,8 @@ export default function PainelPlaylist({ souMestre, userId, pl }: { souMestre: b
   const [criando, setCriando] = useState<{ pasta: string | null } | null>(null)
   const [editando, setEditando] = useState<Playlist | null>(null)
   const [som, setSom] = useState<{ playlist: Playlist; som?: SomPlaylist } | null>(null)
+  const [biblioteca, setBiblioteca] = useState<Playlist | null>(null)
+  const [erroBiblioteca, setErroBiblioteca] = useState<string | null>(null)
   const [pasta, setPasta] = useState<{ pai: string | null; editando?: Pasta } | null>(null)
   const [menu, setMenu] = useState<{ x: number; y: number; itens: ItemMenu[] } | null>(null)
   const volumes = useVolumesDoUsuario()
@@ -78,6 +81,7 @@ export default function PainelPlaylist({ souMestre, userId, pl }: { souMestre: b
           onContextMenu={(e) => abrirMenu(e, [
             { rotulo: 'Editar Playlist', icone: faPenToSquare, onClick: () => setEditando(p) },
             { rotulo: 'Adicionar Som', icone: faPlus, onClick: () => setSom({ playlist: p }) },
+            { rotulo: 'Adicionar da Biblioteca', icone: faBookOpen, onClick: () => setBiblioteca(p) },
             { tipo: 'linha' },
             { rotulo: 'Excluir', icone: faTrash, perigo: true, onClick: () => window.confirm(`Excluir a playlist "${p.name}" e os sons dela?`) && pl.excluirPlaylist(p.id) },
           ])}
@@ -87,6 +91,9 @@ export default function PainelPlaylist({ souMestre, userId, pl }: { souMestre: b
           </button>
           <button type="button" className="playlist-acao" title="Adicionar Som" aria-label="Adicionar Som" onClick={() => setSom({ playlist: p })}>
             <FontAwesomeIcon icon={faPlus} />
+          </button>
+          <button type="button" className="playlist-acao" title="Adicionar da Biblioteca" aria-label="Adicionar da Biblioteca" onClick={() => setBiblioteca(p)}>
+            <FontAwesomeIcon icon={faBookOpen} />
           </button>
           <button type="button" className="playlist-acao" title={modo.rotulo} aria-label={`Modo: ${modo.rotulo}`} onClick={() => pl.salvarPlaylist(p.id, { modo: proximoModo(p.modo) })}>
             <FontAwesomeIcon icon={ICONE_MODO[p.modo]} />
@@ -128,7 +135,7 @@ export default function PainelPlaylist({ souMestre, userId, pl }: { souMestre: b
                 </li>
               )
             })}
-            {!lista.length && <li className="playlist-vazia">Sem sons. Use o + pra adicionar.</li>}
+            {!lista.length && <li className="playlist-vazia">Sem sons. Use o + ou o livro (músicas prontas) pra adicionar.</li>}
           </ul>
         )}
       </li>
@@ -214,6 +221,19 @@ export default function PainelPlaylist({ souMestre, userId, pl }: { souMestre: b
             return erro
           }}
           onFechar={() => setSom(null)}
+        />
+      )}
+
+      {biblioteca && (
+        <JanelaSons
+          dica={erroBiblioteca ?? `Escolha as músicas de "${biblioteca.name}". Dá pra adicionar várias.`}
+          rotuloUsar="Adicionar"
+          escolhidos={pl.sonsDa(biblioteca.id).map((s) => s.url)}
+          onEscolher={async (s) => {
+            const erro = await pl.salvarSom({ playlist_id: biblioteca.id, name: s.nome, url: s.url, volume: 0.5 })
+            setErroBiblioteca(erro ? `Não deu pra adicionar: ${erro}` : null)
+          }}
+          onFechar={() => { setBiblioteca(null); setErroBiblioteca(null) }}
         />
       )}
 
@@ -305,7 +325,9 @@ function SomDaPlaylist({ playlist, som, userId, onSalvar, onFechar }: {
   const [c, setC] = useState({ name: som?.name ?? 'Novo Som', url: som?.url ?? '', canal: som?.canal ?? null, volume: som?.volume ?? 0.5, repetir: som?.repetir ?? false, descricao: som?.descricao ?? '' })
   const [aviso, setAviso] = useState<string | null>(null)
   const arquivo = useRef<HTMLInputElement>(null)
+  const [biblioteca, setBiblioteca] = useState(false)
   return (
+    <>
     <Janela titulo={`Som da Playlist: ${c.name || 'Novo Som'}`} icone={faMusic} largura={500} onFechar={onFechar}>
       <form
         className="janela-form"
@@ -325,6 +347,9 @@ function SomDaPlaylist({ playlist, som, userId, onSalvar, onFechar }: {
             <input value={c.url} placeholder="Link do YouTube ou do áudio, ou escolha o arquivo" aria-label="Origem do Áudio" onChange={(e) => setC({ ...c, url: e.target.value })} />
             <button type="button" className="combate-icone" title="Escolher arquivo" aria-label="Escolher arquivo de áudio" onClick={() => arquivo.current?.click()}>
               <FontAwesomeIcon icon={faFileAudio} />
+            </button>
+            <button type="button" className="combate-icone" title="Biblioteca de Sons" aria-label="Biblioteca de Sons" onClick={() => setBiblioteca(true)}>
+              <FontAwesomeIcon icon={faBookOpen} />
             </button>
             <input
               ref={arquivo}
@@ -356,5 +381,14 @@ function SomDaPlaylist({ playlist, som, userId, onSalvar, onFechar }: {
         <button type="submit" className="janela-botao"><FontAwesomeIcon icon={faFloppyDisk} /> {som ? 'Atualizar Som' : 'Criar Som'}</button>
       </form>
     </Janela>
+    {biblioteca && (
+      <JanelaSons
+        dica="Ouça antes (só você ouve) e clique em Usar."
+        escolhidos={[c.url]}
+        onEscolher={(s) => { setC((x) => ({ ...x, url: s.url, name: x.name === 'Novo Som' || !x.name.trim() ? s.nome : x.name })); setAviso(null); setBiblioteca(false) }}
+        onFechar={() => setBiblioteca(false)}
+      />
+    )}
+    </>
   )
 }

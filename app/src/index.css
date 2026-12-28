@@ -19775,3 +19775,22 @@ input.rel-nome-grande:hover, input.rel-nome-grande:focus { border-color: rgba(25
 .mesa-porta.aberta:hover { background: #e8e8ec; color: #141217; opacity: 1; }
 .mesa-olhar { position: absolute; z-index: 6; width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid rgba(232, 232, 236, 0.6); border-radius: 50%; background: rgba(20, 18, 23, 0.9); color: #e8e8ec; font-size: 13px; cursor: grab; }
 .mesa-olhar:hover { background: #e8e8ec; color: #141217; }
+
+/* ---- Bibliotecas de Mapas e de Sons (pedido da Millie, 28/12) ---- */
+.biblioteca > .janela-abas { margin: -12px -12px 0; padding: 8px 12px; }
+.biblioteca-mapas-grade { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); align-content: start; gap: 10px; }
+.biblioteca-mapa { position: relative; display: flex; flex-direction: column; gap: 2px; min-width: 0; padding: 6px; background: none; border: 1px solid transparent; border-radius: 6px; color: var(--mesa-creme); font-size: 0.8rem; text-align: left; cursor: pointer; }
+.biblioteca-mapa:hover { background: #1d1b21; }
+.biblioteca-mapa.ativo { border-color: rgba(240, 240, 242, 0.5); }
+.biblioteca-mapa img { width: 100%; height: 130px; margin-bottom: 4px; object-fit: cover; background: #0b0a0d; border: 1px solid #4a4650; border-radius: 6px; box-sizing: border-box; }
+.biblioteca-mapa small, .biblioteca-som-nome small { color: var(--mesa-creme-dim); }
+.biblioteca-mapa-escolhido { width: 100%; max-height: 180px; object-fit: contain; background: #0b0a0d; border: 1px solid #4a4650; border-radius: 6px; box-sizing: border-box; }
+.biblioteca-sons { flex: 1; min-height: 0; margin: 0; padding: 0; list-style: none; }
+.biblioteca-som { display: flex; align-items: center; gap: 10px; padding: 7px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); color: var(--mesa-creme); }
+.biblioteca-som.ouvindo { background: #1d1b21; }
+.biblioteca-som .combate-icone, .biblioteca-som .mesa-botao { flex: none; }
+.biblioteca-som-nome { flex: 1; min-width: 0; display: flex; flex-direction: column; font-size: 0.85rem; }
+.biblioteca-som-nome small { font-size: 0.75rem; }
+.acesso-pacote { display: inline-block; margin-top: 10px; cursor: pointer; }
+.acesso-pacote[aria-disabled='true'] { cursor: progress; opacity: 0.75; }
+.acesso-aviso { margin-top: 10px; }

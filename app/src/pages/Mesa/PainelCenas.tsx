@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { usePastasFechadas } from './pastasFechadas'
 import {
-  faCheck, faClone, faEye, faEyeSlash, faFloppyDisk, faFolder, faFolderOpen, faFolderPlus, faMap, faPenToSquare, faPeopleArrows, faTrash,
+  faBookOpen, faCheck, faClone, faEye, faEyeSlash, faFloppyDisk, faFolder, faFolderOpen, faFolderPlus, faMap, faPenToSquare, faPeopleArrows, faTrash,
 } from '@fortawesome/free-solid-svg-icons'
 import Janela, { Campo, CampoCor } from './Janela'
+import JanelaMapas from './JanelaMapas'
+import type { MapaBiblioteca } from './bibliotecaExtra'
 import { montarArvore, pastasEmLista, type Cena, type NoPasta, type Pasta } from './cenas'
 
 type Alvo = { tipo: 'cena'; cena: Cena } | { tipo: 'pasta'; pasta: Pasta }
@@ -28,7 +30,7 @@ export default function PainelCenas({ souMestre, cenas, pastas, ativa, vendo, on
   onTrazerTodos: (c: Cena) => void
   onExcluir: (c: Cena) => void
   onDuplicar: (c: Cena) => void
-  onCriarCena: (nome: string, pastaId: string | null) => void
+  onCriarCena: (nome: string, pastaId: string | null, mapa: MapaBiblioteca | null) => void
   onCriarPasta: (p: Pick<Pasta, 'name' | 'color' | 'sort_mode' | 'parent_id'>) => void
   onSalvarPasta: (id: string, p: Partial<Pick<Pasta, 'name' | 'color' | 'sort_mode' | 'parent_id'>>) => void
   onMoverCena?: (c: Cena, pastaId: string | null) => void
@@ -234,7 +236,7 @@ export default function PainelCenas({ souMestre, cenas, pastas, ativa, vendo, on
           pastas={pastas}
           pastaInicial={criandoCena.pasta}
           sugestao={`Cena (${cenas.length + 1})`}
-          onCriar={(nome, pastaId) => { onCriarCena(nome, pastaId); setCriandoCena(null) }}
+          onCriar={(nome, pastaId, mapa) => { onCriarCena(nome, pastaId, mapa); setCriandoCena(null) }}
           onFechar={() => setCriandoCena(null)}
         />
       )}
@@ -271,16 +273,20 @@ function CriarCena({ pastas, pastaInicial, sugestao, onCriar, onFechar }: {
   pastas: Pasta[]
   pastaInicial: string | null
   sugestao: string
-  onCriar: (nome: string, pastaId: string | null) => void
+  onCriar: (nome: string, pastaId: string | null, mapa: MapaBiblioteca | null) => void
   onFechar: () => void
 }) {
   const [nome, setNome] = useState('')
   const [pasta, setPasta] = useState(pastaInicial ?? '')
+  const [mapa, setMapa] = useState<MapaBiblioteca | null>(null)
+  const [biblioteca, setBiblioteca] = useState(false)
+  const nomePadrao = mapa?.nome ?? sugestao
   return (
+    <>
     <Janela titulo="Criar Cena" largura={340} onFechar={onFechar}>
-      <form className="janela-form" onSubmit={(e) => { e.preventDefault(); onCriar(nome.trim() || sugestao, pasta || null) }}>
+      <form className="janela-form" onSubmit={(e) => { e.preventDefault(); onCriar(nome.trim() || nomePadrao, pasta || null, mapa) }}>
         <Campo rotulo="Nome">
-          <input autoFocus value={nome} placeholder={sugestao} aria-label="Nome" onChange={(e) => setNome(e.target.value)} />
+          <input autoFocus value={nome} placeholder={nomePadrao} aria-label="Nome" onChange={(e) => setNome(e.target.value)} />
         </Campo>
         <Campo rotulo="Pasta">
           <select value={pasta} aria-label="Pasta" onChange={(e) => setPasta(e.target.value)}>
@@ -288,9 +294,25 @@ function CriarCena({ pastas, pastaInicial, sugestao, onCriar, onFechar }: {
             {pastasEmLista(pastas).map((p) => <option key={p.id} value={p.id}>{p.rotulo}</option>)}
           </select>
         </Campo>
+        <Campo rotulo="Mapa">
+          <div className="janela-linha">
+            <button type="button" className="mesa-botao" onClick={() => setBiblioteca(true)}><FontAwesomeIcon icon={faBookOpen} /> {mapa ? 'Trocar' : 'Da Biblioteca'}</button>
+            {mapa && <button type="button" className="janela-link" onClick={() => setMapa(null)}>Tirar</button>}
+          </div>
+        </Campo>
+        {mapa && <img className="biblioteca-mapa-escolhido" src={mapa.mini} alt={mapa.nome} />}
         <button type="submit" className="janela-botao"><FontAwesomeIcon icon={faCheck} /> Criar Cena</button>
       </form>
     </Janela>
+    {biblioteca && (
+      <JanelaMapas
+        dica="Clique no mapa da cena nova. A grade já entra certa."
+        escolhido={mapa?.url}
+        onEscolher={(m) => { setMapa(m); setBiblioteca(false) }}
+        onFechar={() => setBiblioteca(false)}
+      />
+    )}
+    </>
   )
 }
 
