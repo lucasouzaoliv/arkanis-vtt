@@ -76,6 +76,8 @@ type Gesto =
 
 // Centro da mesa: a cena com imagem, grade, objetos/tokens, escuridão, ambiente e clima.
 // Arrastar com o botão direito move o mapa (o esquerdo faz a caixa de seleção), a rodinha dá zoom.
+const TIPO_INTERNO = 'application/x-arkanis-interno'
+
 export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe, meusPersonagens, jogadores, obj, aviso, pings, focoPing, onSoltarImagem, onColocarAtor, onAbrirFicha, variacoesDe, onAbrirVariacoes, onTransformar, ehAmeaca, ferramenta, meusAlvos, outrosAlvos, onAlternarAlvo, onLimparAlvos, combates = [], onAdicionarAoCombate, entraEmCombate, des, pedidoPaleta = 0, pedidoLimpar = 0, sons, pedidoPaletaSom = 0, pedidoLimparSom = 0, pedidoLimparEscuridao = 0, pedidoConfigNevoa = 0, pedidoLimparParedes = 0, personagensDosJogadores = [], onConfigurarNevoa, ehMeuToken, podePingar = true, onInteragir, onColocarItem, itensDaCampanha = [], onEditarItem, podeEditarItem, onColocarPosicionavel, onColocarDaBiblioteca, onGuardarPosicionaveis, onCriarItemDoObjeto, camadaAtiva, alcances = [], deslocamentoDe, turnoDoCombate = null, barrasDe, enxergaNoEscuro, visaoDoOculto, jaNoCombate, documentos = [], onEsconderDocumento, onAcharDocumento, onAbrirDocumento }: {
   cena: Cena | null
   souMestre: boolean
@@ -201,7 +203,13 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
   useEffect(() => {
     // Arrasto cancelado (o palco cancela o dragstart das imagens do mapa) não termina com dragend,
     // e a marca ficava presa: arquivo vindo do computador abria numa aba nova (bug 18/10).
-    const comeca = (e: DragEvent) => { if (!e.defaultPrevented) arrastoInterno.current = true }
+    // O navegador diz que uma imagem da própria página é "arquivo"; a marca que vai junto com o
+    // arrasto separa ela de um arquivo de verdade (retrato do combate virava imagem do mapa, 28/12).
+    const comeca = (e: DragEvent) => {
+      if (e.defaultPrevented) return
+      arrastoInterno.current = true
+      e.dataTransfer?.setData(TIPO_INTERNO, '1')
+    }
     // Arquivo solto fora de onde a mesa aceita não vira uma aba nova do navegador.
     const ehArquivo = (e: DragEvent) => !!e.dataTransfer?.types.includes('Files')
     const segura = (e: DragEvent) => { if (ehArquivo(e)) e.preventDefault() }
@@ -1026,7 +1034,7 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
       if (cena) onColocarAtor(ator, pontoNoMapa(e.clientX, e.clientY))
       return
     }
-    if (!souMestre || (arrastoInterno.current && !e.dataTransfer.types.includes('Files'))) return
+    if (!souMestre || e.dataTransfer.types.includes(TIPO_INTERNO) || (arrastoInterno.current && !e.dataTransfer.types.includes('Files'))) return
     e.preventDefault()
     const origem = imagemDoArrasto({
       arquivos: Array.from(e.dataTransfer.files),
@@ -1277,7 +1285,7 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
           e.preventDefault()
           return
         }
-        if (!souMestre || (arrastoInterno.current && !e.dataTransfer.types.includes('Files'))) return
+        if (!souMestre || e.dataTransfer.types.includes(TIPO_INTERNO) || (arrastoInterno.current && !e.dataTransfer.types.includes('Files'))) return
         e.preventDefault()
         setSoltando(true)
       }}

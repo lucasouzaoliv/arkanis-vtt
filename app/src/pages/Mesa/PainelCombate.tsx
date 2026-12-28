@@ -11,7 +11,9 @@ import type { CondicaoPersonalizada } from '../CharacterSheet/efeitosEscolhidos'
 
 // Aba Encontros de Combate (12.4). Sem combate rodando: a lista dos combates salvos
 // (Nome + VD + Iniciar). Rodando: a ordem de iniciativa, os turnos e a rodada.
-export default function PainelCombate({ souMestre, combates, vdDoCombate, ativo, ordem, vidaDe, barras, meusPersonagens, onSortear, onFocar, onCriar, onEditar, onExcluir, onIniciar, onEncerrar, onAdicionar, onPassar, onRemover, onAbrir, onSoltarAtor, condicoesDe, onMudarCondicoes, duracoesDe, onDuracao }: {
+const TIPO_DO_COMBATE = 'application/x-arkanis-do-combate'
+
+export default function PainelCombate({ souMestre, combates, vdDoCombate, ativo, ordem, vidaDe, barras, meusPersonagens, onSortear, onFocar, onCriar, onEditar, onExcluir, onIniciar, onEncerrar, onAdicionar, onPassar, onRemover, onAbrir, onSoltarAtor, condicoesDe, onMudarCondicoes, duracoesDe, onDuracao, atorDe }: {
   souMestre: boolean
   combates: Combate[]
   vdDoCombate: (c: Combate) => number
@@ -42,6 +44,8 @@ export default function PainelCombate({ souMestre, combates, vdDoCombate, ativo,
   // Duração das condições (KAN-121): quanto falta e, pro mestre, mudar.
   duracoesDe?: (c: Combatente) => Record<string, number | 'cena'>
   onDuracao?: (c: Combatente, condicao: string, valor: number | 'cena' | null) => void
+  // O personagem do combatente: arrastar a linha pro mapa põe o token dele (28/12).
+  atorDe?: (c: Combatente) => string | null
 }) {
   // Soltar um personagem da aba Personagens em cima do combate coloca ele no combate (mestre).
   const soltavel = (c: Combate) =>
@@ -54,6 +58,8 @@ export default function PainelCombate({ souMestre, combates, vdDoCombate, ativo,
             const id = e.dataTransfer.getData(TIPO_ARRASTO_ATOR)
             if (!id) return
             e.preventDefault()
+            // Soltou de volta no próprio combate: ele já está aqui.
+            if (e.dataTransfer.types.includes(TIPO_DO_COMBATE)) return
             onSoltarAtor(c, id)
           },
         }
@@ -126,8 +132,18 @@ export default function PainelCombate({ souMestre, combates, vdDoCombate, ativo,
           const vida = c.tipo === 'jogador' ? null : vidaDe(c)
           // Jogador não vê a vida nem a ficha dos monstros (12.4).
           const verDetalhes = c.tipo === 'jogador' || souMestre
+          const ator = souMestre || meu ? atorDe?.(c) : null
           return (
-            <li key={c.id} className={`combate-linha${vez ? ' vez' : ''}${meu ? ' meu' : ''}`}>
+            <li
+              key={c.id}
+              className={`combate-linha${vez ? ' vez' : ''}${meu ? ' meu' : ''}`}
+              draggable={!!ator}
+              onDragStart={ator ? (e) => {
+                e.dataTransfer.setData(TIPO_ARRASTO_ATOR, ator)
+                e.dataTransfer.setData(TIPO_DO_COMBATE, '1')
+                e.dataTransfer.effectAllowed = 'copy'
+              } : undefined}
+            >
               <button
                 type="button"
                 className="combate-quem"
@@ -137,7 +153,7 @@ export default function PainelCombate({ souMestre, combates, vdDoCombate, ativo,
                 onContextMenu={onFocar ? (e) => { e.preventDefault(); onFocar(c) } : undefined}
               >
                 <span className="ator-token">
-                  {c.image_url ? <img src={c.image_url} alt="" /> : <FontAwesomeIcon icon={c.tipo === 'ameaca' ? faSkull : faUser} />}
+                  {c.image_url ? <img src={c.image_url} alt="" draggable={false} /> : <FontAwesomeIcon icon={c.tipo === 'ameaca' ? faSkull : faUser} />}
                 </span>
                 <span className="combate-nome">
                   <strong>{c.name}</strong>

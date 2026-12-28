@@ -848,9 +848,11 @@ export default function Mesa() {
   }
 
   // Transformar (28/12): o token pisca em todas as telas e, no clarão, já é a outra forma.
-  async function transformarAmeaca(a: Ator, campos: Partial<Ator>, noChat: boolean): Promise<string | null> {
+  async function transformarAmeaca(a: Ator, campos: Partial<Ator>, noChat: boolean, ligar: string | null): Promise<string | null> {
+    // Imagem solta que é essa ameaça: vira o token dela antes de trocar.
+    if (ligar) await objetos.alterarVarios({ [ligar]: { actor_id: a.id, layer: 'token', name: a.name } })
     const nova = campos.token_url && campos.token_url !== a.token_url ? await tamanhoDaImagem(campos.token_url) : null
-    objetos.transmitirTransformacao(objetos.objetos.filter((o) => o.actor_id === a.id).map((o) => o.id))
+    objetos.transmitirTransformacao(objetos.objetos.filter((o) => o.actor_id === a.id || o.id === ligar).map((o) => o.id))
     await new Promise((r) => setTimeout(r, 450))
     const erro = await atores.transformar(a.id, campos, nova?.w ? nova.h / nova.w : null)
     if (erro) return erro
@@ -1167,6 +1169,7 @@ export default function Mesa() {
                 onRemover={(c, id) => combate.remover(c, id)}
                 onAbrir={abrirCombatente}
                 onSoltarAtor={(c, id) => combate.adicionarAtor(c, id)}
+                atorDe={(c) => c.actor_id ?? atores.atores.find((a) => c.character_id && a.character_id === c.character_id)?.id ?? null}
                 condicoesDe={(c) => {
                   const a = c.actor_id ? atores.atores.find((x) => x.id === c.actor_id) : undefined
                   return a?.creature_id ? { condicoes: a.condicoes ?? [], personalizadas: a.condicoes_personalizadas } : combate.condicoesDaFicha(c)
@@ -1769,14 +1772,24 @@ export default function Mesa() {
       {souMestre && geradorNpc && <GeradorDeNpc onCriar={(n) => { setGeradorNpc(false); void criarNPC(n.nome, null) }} onFechar={() => setGeradorNpc(false)} />}
       {(() => {
         const a = souMestre && transformando ? atores.atores.find((x) => x.id === transformando) : undefined
-        return a?.creature_id ? <JanelaTransformar key={a.id} ator={a} onTransformar={(campos, noChat) => transformarAmeaca(a, campos, noChat)} onFechar={() => setTransformando(null)} /> : null
+        return a?.creature_id ? (
+          <JanelaTransformar
+            key={`transformar:${a.id}`}
+            ator={a}
+            temToken={objetos.objetos.some((o) => o.actor_id === a.id)}
+            soltos={objetos.objetos.filter((o) => !o.actor_id && !o.character_id && !o.item_id && !o.documento_id && o.nota == null && !o.efeito && !o.luz).map((o) => ({ id: o.id, nome: o.name || 'Imagem sem nome' }))}
+            onTransformar={(campos, noChat, ligar) => transformarAmeaca(a, campos, noChat, ligar)}
+            onFechar={() => setTransformando(null)}
+          />
+        ) : null
       })()}
       {(() => {
         const r = souMestre && montandoResumo ? resumos.resumos?.find((x) => x.id === montandoResumo) : undefined
         if (!r || !userId) return null
         return (
           <EditorResumo
-            key={r.id}
+            // Chave só dela: igual à do filme, o React deixava uma cópia presa na tela (28/12).
+            key={`editor:${r.id}`}
             resumo={r}
             campanhaId={campanha.id}
             mestreId={campanha.owner_id}
@@ -1794,7 +1807,7 @@ export default function Mesa() {
           />
         )
       })()}
-      {assistindo && <ReprodutorResumo key={assistindo.id} resumo={assistindo} campanha={campanha.name} cor={campanha.accent_color} onFechar={() => setAssistindo(null)} />}
+      {assistindo && <ReprodutorResumo key={`filme:${assistindo.id}`} resumo={assistindo} campanha={campanha.name} cor={campanha.accent_color} onFechar={() => setAssistindo(null)} />}
       {susto && <SustoNaTela key={susto.id} susto={susto} onAcabou={() => setSusto(null)} />}
 
       <CelularNaMesa

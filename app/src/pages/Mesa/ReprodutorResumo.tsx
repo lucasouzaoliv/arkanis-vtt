@@ -4,6 +4,7 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faBackwardStep, faForwardStep, faPause, faPlay, faRotateLeft, faVolumeHigh, faVolumeXmark, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { duracaoDoQuadro, palavras, type Quadro, type QuadroHistoria, type QuadroNumeros, type QuadroPremio, type Resumo } from './resumo'
 import { lerVolumes } from './volumesDoUsuario'
+import { criarTocadorYoutube, idDoYoutube, type TocadorYoutube } from './youtube'
 
 type Cena = { tipo: 'abertura' } | { tipo: 'fim' } | Quadro
 
@@ -117,6 +118,7 @@ export default function ReprodutorResumo({ resumo, campanha, cor, onFechar }: { 
   const [mudo, setMudo] = useState(false)
   const barra = useRef<HTMLElement>(null)
   const audio = useRef<HTMLAudioElement | null>(null)
+  const youtube = useRef<TocadorYoutube | null>(null)
   const caixa = useRef<HTMLDivElement>(null)
   const passado = useRef(0)
   const cena = cenas[Math.min(indice, cenas.length - 1)]
@@ -164,6 +166,15 @@ export default function ReprodutorResumo({ resumo, campanha, cor, onFechar }: { 
   const musica = resumo.musica?.url
   useEffect(() => {
     if (!musica) return
+    const yt = idDoYoutube(musica)
+    if (yt) {
+      const t = criarTocadorYoutube(yt, () => {})
+      youtube.current = t
+      return () => {
+        t.parar()
+        youtube.current = null
+      }
+    }
     const a = new Audio(musica)
     a.loop = true
     a.volume = 0
@@ -181,6 +192,8 @@ export default function ReprodutorResumo({ resumo, campanha, cor, onFechar }: { 
     }
   }, [musica])
   useEffect(() => {
+    // Volume zero pausa o vídeo sozinho.
+    youtube.current?.definirVolume(mudo || pausado ? 0 : Math.min(1, lerVolumes().musica * 0.6))
     const a = audio.current
     if (!a) return
     a.muted = mudo

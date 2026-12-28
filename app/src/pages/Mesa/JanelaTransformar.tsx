@@ -21,10 +21,13 @@ function Rosto({ url, nome, vd }: { url: string | null; nome: string; vd?: numbe
 
 // Transformar (pedido da Millie, 28/12): a ameaça troca de ficha e de token no meio da luta e
 // continua no mesmo lugar do mapa e do combate. Dá pra voltar à forma anterior.
-export default function JanelaTransformar({ ator, onTransformar, onFechar }: {
+export default function JanelaTransformar({ ator, temToken, soltos, onTransformar, onFechar }: {
   ator: Ator
+  // Já tem token dela nesta cena? Se não, uma das imagens soltas do mapa pode ser ela.
+  temToken: boolean
+  soltos: { id: string; nome: string }[]
   // Devolve o erro, se não deu.
-  onTransformar: (campos: Partial<Ator>, avisarNoChat: boolean) => Promise<string | null>
+  onTransformar: (campos: Partial<Ator>, avisarNoChat: boolean, ligar: string | null) => Promise<string | null>
   onFechar: () => void
 }) {
   const [atual, setAtual] = useState<Criatura | null>(null)
@@ -36,6 +39,7 @@ export default function JanelaTransformar({ ator, onTransformar, onFechar }: {
   const [imagem, setImagem] = useState<string | null>(null)
   const [vida, setVida] = useState<Vida>('cheia')
   const [chat, setChat] = useState(true)
+  const [ligar, setLigar] = useState(() => soltos.find((s) => s.nome.trim().toLowerCase() === ator.name.trim().toLowerCase())?.id ?? '')
   const [biblioteca, setBiblioteca] = useState(false)
   const [erro, setErro] = useState<string | null>(null)
   const [indo, setIndo] = useState(false)
@@ -103,7 +107,7 @@ export default function JanelaTransformar({ ator, onTransformar, onFechar }: {
   async function transformar() {
     if (!campos) return
     setIndo(true)
-    const e = await onTransformar(campos, chat)
+    const e = await onTransformar(campos, chat, !temToken && ligar ? ligar : null)
     setIndo(false)
     if (e) setErro(e)
     else onFechar()
@@ -155,6 +159,14 @@ export default function JanelaTransformar({ ator, onTransformar, onFechar }: {
               </Campo>
             )}
             {alvo === 'monstruoso' && <p className="janela-dica">{ehMonstruoso ? 'Tira os bônus da forma monstruosa.' : '+10 PV, +2 na Defesa e +5 nos testes entram sozinhos. O +5 no dano e o +2 na DT você soma na hora.'}</p>}
+            {!temToken && (
+              <Campo rotulo="No mapa" dica={ligar ? 'Essa imagem passa a ser o token dela e troca de forma junto.' : 'Ela não tem token nesta cena, então nada muda no mapa. Se ela já está lá como imagem solta, escolha qual é.'}>
+                <select value={ligar} aria-label="Imagem dela no mapa" onChange={(e) => setLigar(e.target.value)}>
+                  <option value="">Sem token nesta cena</option>
+                  {soltos.map((s) => <option key={s.id} value={s.id}>{s.nome}</option>)}
+                </select>
+              </Campo>
+            )}
             <label className="janela-linha transformar-chat"><input type="checkbox" checked={chat} onChange={(e) => setChat(e.target.checked)} /> Avisar no chat</label>
           </>
         )}
