@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faAnglesLeft, faAnglesRight, faChevronLeft, faChevronRight, faComment, faDiceD20, faCheck, faPenToSquare, faPlus, faSkull, faXmark } from '@fortawesome/free-solid-svg-icons'
+import { faAnglesLeft, faAnglesRight, faBolt, faChevronLeft, faChevronRight, faComment, faDiceD20, faCheck, faPenToSquare, faPlus, faSkull, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { supabase } from '../../lib/supabase'
 import { lerPericias, lerTeste, rolarDano, rolarTeste } from './combate'
 import type { Rolagem } from './chat'
@@ -124,7 +124,7 @@ const contextoDaPericia = (nome: string): ContextoDoTeste => ({ atributo: ATRIBU
 // Ficha de Ameaça (12.4): cabeçalho, Vida com as setas e as abas Status / Combate / Descrição.
 // O mestre rola atributos, perícias, testes e danos e manda ações/poderes pro chat
 // (podeRolar); na escolha de ameaças ela é só pra ver, com o botão Adicionar no rodapé.
-export default function FichaAmeaca({ criaturaId, pvAtual, pvMax, resistenciasAjustadas, onAjustar, condicoes = [], condicoesPersonalizadas, onMudarCondicoes, podeEditar, podeRolar = false, nome, onMudarPv, onRolar, onMostrar, onAdicionar, alvos = [], onAtacar, meuId, onEditar }: {
+export default function FichaAmeaca({ criaturaId, pvAtual, pvMax, resistenciasAjustadas, onAjustar, condicoes = [], condicoesPersonalizadas, onMudarCondicoes, podeEditar, podeRolar = false, nome, onMudarPv, onRolar, onMostrar, onAdicionar, alvos = [], onAtacar, meuId, onEditar, onTransformar }: {
   criaturaId: string
   pvAtual: number | null
   pvMax?: number | null
@@ -149,6 +149,8 @@ export default function FichaAmeaca({ criaturaId, pvAtual, pvMax, resistenciasAj
   // Homebrew do próprio mestre: Editar abre o editor.
   meuId?: string
   onEditar?: (criaturaId: string) => void
+  // Mestre: a ameaça vira outra (28/12).
+  onTransformar?: () => void
 }) {
   const [c, setC] = useState<Criatura | null>(null)
   const [aba, setAba] = useState<Aba>('status')
@@ -253,6 +255,11 @@ export default function FichaAmeaca({ criaturaId, pvAtual, pvMax, resistenciasAj
           <p>VD: {c.vd ?? '—'}</p>
           <p>{[c.tipo_criatura, c.tamanho].filter(Boolean).join(' - ')}</p>
         </div>
+        {onTransformar && (
+          <button type="button" className="mesa-botao ficha-ameaca-transformar" title="Trocar de forma: ficha e token juntos" onClick={onTransformar}>
+            <FontAwesomeIcon icon={faBolt} /> Transformar
+          </button>
+        )}
         {onEditar && meuId && c.owner_id === meuId && (
           <button type="button" className="combate-icone ficha-ameaca-editar" aria-label="Editar ameaça" title="Editar (Homebrew)" onClick={() => onEditar(c.id)}>
             <FontAwesomeIcon icon={faPenToSquare} />

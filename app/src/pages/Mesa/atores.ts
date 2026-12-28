@@ -1,4 +1,5 @@
 // Regras puras da aba Personagens (KAN-49 parte 2, spec 12.7).
+import type { FormaGuardada } from './transformar'
 
 export type TipoAtor = 'jogador' | 'npc' | 'ameaca'
 export type NivelAcesso = 'nenhum' | 'limitado' | 'observador' | 'dono'
@@ -27,6 +28,8 @@ export type Ator = {
   // Ajustes do mestre nesta cópia (08/11): Vida máxima própria e resistências a dano trocadas.
   pv_maximo?: number | null
   resistencias_ajustadas?: unknown
+  // Formas por onde a ameaça já passou (Transformar, 28/12), pra poder voltar.
+  formas?: FormaGuardada[]
   sort: number
   created_at: string
 }

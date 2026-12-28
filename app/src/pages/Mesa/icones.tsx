@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import {
   faBookOpen,
+  faClapperboard,
   faDoorClosed,
   faDungeon,
   faEye,
@@ -63,6 +64,7 @@ export const ICONES: Record<string, ReactNode> = {
   itens: fa(faSuitcase),
   diario: fa(faBookOpen),
   playlist: fa(faMusic),
+  resumo: fa(faClapperboard),
   config: fa(faGears),
   recolher: fa(faCaretRight),
   celular: fa(faMobileScreen),

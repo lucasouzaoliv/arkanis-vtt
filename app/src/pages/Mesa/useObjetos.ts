@@ -28,11 +28,20 @@ export function useObjetos(cenaId: string | null, onPing: (p: Ping) => void) {
   const [objetos, setObjetos] = useState<ObjetoCena[]>([])
   const [reguas, setReguas] = useState<Record<string, Regua>>({})
   const [sorteio, setSorteio] = useState<Sorteio | null>(null)
+  // Ameaças se transformando agora (Transformar, 28/12): o token pisca na tela de todo mundo.
+  const [transformando, setTransformando] = useState<string[]>([])
   const canalRef = useRef<RealtimeChannel | null>(null)
   // Tokens que alguém está arrastando agora (a posição ainda não valeu).
   const noAr = useRef(new Set<string>())
   const pingRef = useRef(onPing)
   pingRef.current = onPing
+
+  const piscar = (tokens: string[]) => {
+    if (!Array.isArray(tokens)) return
+    setTransformando((l) => [...l, ...tokens])
+    window.setTimeout(() => setTransformando((l) => l.filter((id) => !tokens.includes(id))), 1900)
+  }
+  const piscarRef = useRef(piscar)
 
   useEffect(() => {
     setObjetos([])
@@ -66,6 +75,7 @@ export function useObjetos(cenaId: string | null, onPing: (p: Ping) => void) {
         setObjetos((l) => l.map((o) => (posicoes[o.id] ? { ...o, ...posicoes[o.id] } : o)))
       })
       .on('broadcast', { event: 'ping' }, ({ payload }) => pingRef.current(payload as Ping))
+      .on('broadcast', { event: 'transformacao' }, ({ payload }) => piscarRef.current((payload as { tokens: string[] }).tokens))
       .on('broadcast', { event: 'sorteio' }, ({ payload }) => setSorteio(payload as Sorteio))
       .on('broadcast', { event: 'regua' }, ({ payload }) => {
         const r = payload as Regua
@@ -95,6 +105,11 @@ export function useObjetos(cenaId: string | null, onPing: (p: Ping) => void) {
   const sortear = useCallback((s: Sorteio) => {
     setSorteio(s)
     canalRef.current?.send({ type: 'broadcast', event: 'sorteio', payload: s })
+  }, [])
+
+  const transmitirTransformacao = useCallback((tokens: string[]) => {
+    piscarRef.current(tokens)
+    canalRef.current?.send({ type: 'broadcast', event: 'transformacao', payload: { tokens } })
   }, [])
 
   const pingar = useCallback((p: Ping) => {
@@ -182,5 +197,5 @@ export function useObjetos(cenaId: string | null, onPing: (p: Ping) => void) {
     await supabase.from('scene_tokens').delete().in('id', ids)
   }, [])
 
-  return { objetos, noAr, criar, criarVarios, alterarVarios, moverComoJogador, transformarComoJogador, virarComoJogador, lanternaComoJogador, ajustarLanternaComoJogador, olharComoJogador, excluirComoJogador, excluirVarios, transmitirArrasto, pingar, reguas, transmitirRegua, sorteio, sortear, limparSorteio: () => setSorteio(null) }
+  return { objetos, noAr, criar, criarVarios, alterarVarios, moverComoJogador, transformarComoJogador, virarComoJogador, lanternaComoJogador, ajustarLanternaComoJogador, olharComoJogador, excluirComoJogador, excluirVarios, transmitirArrasto, transformando, transmitirTransformacao, pingar, reguas, transmitirRegua, sorteio, sortear, limparSorteio: () => setSorteio(null) }
 }

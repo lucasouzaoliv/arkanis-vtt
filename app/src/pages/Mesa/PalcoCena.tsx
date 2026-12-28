@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   faArrowDownWideShort, faArrowUpWideShort, faBullseye, faCopy, faCrosshairs, faLayerGroup, faLock, faLockOpen, faObjectGroup,
-  faObjectUngroup, faNoteSticky, faFileLines, faPaste, faLightbulb, faEye, faBriefcase, faHandPointer, faHandHolding, faSquarePlus, faIdCard, faImages, faRotateLeft, faRotateRight, faShieldHalved, faSlidersH, faTowerBroadcast, faTrash, faUpDown, faLeftRight, faUserGear, faPenToSquare, faSun, faFire,
+  faObjectUngroup, faNoteSticky, faFileLines, faPaste, faLightbulb, faEye, faBriefcase, faHandPointer, faHandHolding, faSquarePlus, faIdCard, faImages, faBolt, faRotateLeft, faRotateRight, faShieldHalved, faSlidersH, faTowerBroadcast, faTrash, faUpDown, faLeftRight, faUserGear, faPenToSquare, faSun, faFire,
 } from '@fortawesome/free-solid-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import EfeitoClimatico from './EfeitoClimatico'
@@ -76,7 +76,7 @@ type Gesto =
 
 // Centro da mesa: a cena com imagem, grade, objetos/tokens, escuridão, ambiente e clima.
 // Arrastar com o botão direito move o mapa (o esquerdo faz a caixa de seleção), a rodinha dá zoom.
-export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe, meusPersonagens, jogadores, obj, aviso, pings, focoPing, onSoltarImagem, onColocarAtor, onAbrirFicha, variacoesDe, onAbrirVariacoes, ferramenta, meusAlvos, outrosAlvos, onAlternarAlvo, onLimparAlvos, combates = [], onAdicionarAoCombate, entraEmCombate, des, pedidoPaleta = 0, pedidoLimpar = 0, sons, pedidoPaletaSom = 0, pedidoLimparSom = 0, pedidoLimparEscuridao = 0, pedidoConfigNevoa = 0, pedidoLimparParedes = 0, personagensDosJogadores = [], onConfigurarNevoa, ehMeuToken, podePingar = true, onInteragir, onColocarItem, itensDaCampanha = [], onEditarItem, podeEditarItem, onColocarPosicionavel, onColocarDaBiblioteca, onGuardarPosicionaveis, onCriarItemDoObjeto, camadaAtiva, alcances = [], deslocamentoDe, turnoDoCombate = null, barrasDe, enxergaNoEscuro, visaoDoOculto, jaNoCombate, documentos = [], onEsconderDocumento, onAcharDocumento, onAbrirDocumento }: {
+export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe, meusPersonagens, jogadores, obj, aviso, pings, focoPing, onSoltarImagem, onColocarAtor, onAbrirFicha, variacoesDe, onAbrirVariacoes, onTransformar, ehAmeaca, ferramenta, meusAlvos, outrosAlvos, onAlternarAlvo, onLimparAlvos, combates = [], onAdicionarAoCombate, entraEmCombate, des, pedidoPaleta = 0, pedidoLimpar = 0, sons, pedidoPaletaSom = 0, pedidoLimparSom = 0, pedidoLimparEscuridao = 0, pedidoConfigNevoa = 0, pedidoLimparParedes = 0, personagensDosJogadores = [], onConfigurarNevoa, ehMeuToken, podePingar = true, onInteragir, onColocarItem, itensDaCampanha = [], onEditarItem, podeEditarItem, onColocarPosicionavel, onColocarDaBiblioteca, onGuardarPosicionaveis, onCriarItemDoObjeto, camadaAtiva, alcances = [], deslocamentoDe, turnoDoCombate = null, barrasDe, enxergaNoEscuro, visaoDoOculto, jaNoCombate, documentos = [], onEsconderDocumento, onAcharDocumento, onAbrirDocumento }: {
   cena: Cena | null
   souMestre: boolean
   userId: string
@@ -94,6 +94,9 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
   onAbrirFicha: (atorId: string) => void
   variacoesDe: (atorId: string) => Variacao[]
   onAbrirVariacoes: (tokenId: string) => void
+  // Mestre: trocar a forma de uma ameaça (28/12).
+  onTransformar?: (atorId: string) => void
+  ehAmeaca?: (atorId: string) => boolean
   // Mira (12.9 e 12.13): ferramenta escolhida na barra esquerda e os alvos marcados.
   ferramenta: string
   meusAlvos: string[]
@@ -1087,6 +1090,7 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
           ...(podeMover(o) && variacoesDe(o.actor_id).length > 1
             ? [{ rotulo: 'Variação de Token', icone: faImages, onClick: () => onAbrirVariacoes(o.id) } as ItemMenu]
             : []),
+          ...(onTransformar && o.actor_id && ehAmeaca?.(o.actor_id) ? [{ rotulo: 'Transformar', icone: faBolt, onClick: () => onTransformar(o.actor_id!) } as ItemMenu] : []),
           // Quem está na cena entra no combate (o de jogador entra sozinho no Iniciar; aqui ele volta se foi tirado).
           ...(souMestre && onAdicionarAoCombate && combates.length && entraEmCombate?.(o.actor_id)
             ? [{
@@ -1331,7 +1335,7 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
             .map((o) => (
               <div
                 key={o.id}
-                className={`mesa-objeto${selecionados.includes(o.id) ? ' selecionado' : ''}${focado === o.id ? ' focado' : ''}${o.layer !== 'mapa' ? ' token' : ''}${o.layer === 'mestre' ? ' camada-mestre' : ''}${!veTudo && o.layer !== 'mapa' && o.character_id !== null && personagensDaVisao.includes(o.character_id) ? ' meu' : ''}${podeMover(o) && !o.locked ? ' mexivel' : ''}${o.luz ? ' luz' : ''}${o.so_uv ? ' so-uv' : ''}${o.item_id ? ' interativo' : ''}`}
+                className={`mesa-objeto${selecionados.includes(o.id) ? ' selecionado' : ''}${focado === o.id ? ' focado' : ''}${o.layer !== 'mapa' ? ' token' : ''}${o.layer === 'mestre' ? ' camada-mestre' : ''}${!veTudo && o.layer !== 'mapa' && o.character_id !== null && personagensDaVisao.includes(o.character_id) ? ' meu' : ''}${podeMover(o) && !o.locked ? ' mexivel' : ''}${o.luz ? ' luz' : ''}${o.so_uv ? ' so-uv' : ''}${o.item_id ? ' interativo' : ''}${obj.transformando.includes(o.id) ? ' transformando' : ''}`}
                 style={{ left: o.x, top: o.y, width: o.width, height: o.height, transform: `rotate(${o.rotation}deg)`, ['--borda' as string]: `${2 / vista.escala}px`, ['--px' as string]: `${1 / vista.escala}px` }}
                 onPointerDown={(e) => pegarObjeto(e, o)}
                 onPointerEnter={() => (sobre.current = o.id)}
@@ -1364,6 +1368,7 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
                 ) : (
                   <img src={o.image_url} alt={o.name ?? ''} draggable={false} style={{ transform: `scale(${o.flip_h ? -1 : 1}, ${o.flip_v ? -1 : 1})` }} />
                 )}
+                {obj.transformando.includes(o.id) && <span className="token-transformacao" aria-hidden />}
                 {o.locked && selecionados.includes(o.id) && <FontAwesomeIcon icon={faLock} className="mesa-objeto-trava" style={{ fontSize: 16 / vista.escala }} />}
                 {(() => {
                   // Mira em cima do token marcado: uma por pessoa, na cor dela; a minha mais forte.

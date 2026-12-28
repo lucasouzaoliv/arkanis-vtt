@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from '../../lib/supabase'
 import { subirArquivo } from '../../lib/arquivos'
 import { copiaDoAtor, variacoesDaCriatura, type Ator } from './atores'
@@ -7,7 +7,7 @@ import { ID_OP2 } from '../../sistemas/ordemParanormal2'
 import { fichaVazia } from '../../sistemas/op2/ficha'
 
 const CAMPOS =
-  'id, campaign_id, folder_id, tipo, character_id, creature_id, name, token_url, token_variacoes, token_pastas, acesso_padrao, acesso_jogadores, mostrar_mestres, pv_atual, condicoes, condicoes_personalizadas, pv_maximo, resistencias_ajustadas, sort, created_at'
+  'id, campaign_id, folder_id, tipo, character_id, creature_id, name, token_url, token_variacoes, token_pastas, acesso_padrao, acesso_jogadores, mostrar_mestres, pv_atual, condicoes, condicoes_personalizadas, pv_maximo, resistencias_ajustadas, formas, sort, created_at'
 const CAMPOS_PASTA = 'id, campaign_id, parent_id, name, color, sort_mode, sort, created_at'
 
 export type FichaResumo = { id: string; user_id: string; avatar_url: string | null; hidden_from_others: boolean; editable_by_others: boolean }
@@ -24,6 +24,8 @@ export function useAtores(campanhaId: string | undefined) {
   const [fichas, setFichas] = useState<Record<string, FichaResumo>>({})
   const [criaturas, setCriaturas] = useState<Record<string, CriaturaResumo>>({})
 
+  const conhecidas = useRef(new Set<string>())
+
   const carregarApoio = useCallback(async (lista: Ator[]) => {
     const idsFicha = lista.map((a) => a.character_id).filter((x): x is string => !!x)
     const idsCriatura = lista.map((a) => a.creature_id).filter((x): x is string => !!x)
@@ -32,6 +34,7 @@ export function useAtores(campanhaId: string | undefined) {
       setFichas((f) => ({ ...f, ...Object.fromEntries((data ?? []).map((c) => [c.id, c as FichaResumo])) }))
     }
     if (idsCriatura.length) {
+      idsCriatura.forEach((id) => conhecidas.current.add(id))
       const { data } = await supabase.from('creatures').select('id, name, vd, image_url, tipo_criatura, tamanho, pv_maximo, deslocamento').in('id', idsCriatura)
       setCriaturas((c) => ({ ...c, ...Object.fromEntries((data ?? []).map((x) => [x.id, x as CriaturaResumo])) }))
     }
@@ -53,7 +56,12 @@ export function useAtores(campanhaId: string | undefined) {
         setAtores((l) => trocar(l, p.new as Ator))
         carregarApoio([p.new as Ator])
       })
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'campaign_actors', filter: filtro }, (p) => setAtores((l) => trocar(l, p.new as Ator)))
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'campaign_actors', filter: filtro }, (p) => {
+        const novo = p.new as Ator
+        setAtores((l) => trocar(l, novo))
+        // Virou outra criatura (Transformar): busca os dados dela.
+        if (novo.creature_id && !conhecidas.current.has(novo.creature_id)) carregarApoio([novo])
+      })
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'campaign_actors' }, (p) => {
         const id = (p.old as { id?: string }).id
         if (id) setAtores((l) => l.filter((a) => a.id !== id))
@@ -113,6 +121,15 @@ export function useAtores(campanhaId: string | undefined) {
     return !error
   }, [])
 
+  // Transformar (28/12): a ameaça, os tokens dela e a linha no combate mudam juntos no banco.
+  const transformar = useCallback(async (id: string, campos: Partial<Ator>, proporcao: number | null) => {
+    const { error } = await supabase.rpc('transformar_ator', { p_actor_id: id, p_campos: campos, p_proporcao: proporcao })
+    if (error) return error.message
+    setAtores((l) => l.map((a) => (a.id === id ? { ...a, ...campos } : a)))
+    if (campos.creature_id && !conhecidas.current.has(campos.creature_id)) carregarApoio([{ creature_id: campos.creature_id } as Ator])
+    return null
+  }, [carregarApoio])
+
   // Excluir NPC apaga a ficha dele também (o ator some junto, em cascata).
   const excluir = useCallback(async (a: Ator) => {
     setAtores((l) => l.filter((x) => x.id !== a.id))
@@ -159,7 +176,7 @@ export function useAtores(campanhaId: string | undefined) {
     }
   }, [])
 
-  return { atores, pastas, fichas, criaturas, criarNPC, criarAmeaca, salvar, excluir, duplicar, criarPasta, salvarPasta, excluirPasta }
+  return { atores, pastas, fichas, criaturas, criarNPC, criarAmeaca, salvar, transformar, excluir, duplicar, criarPasta, salvarPasta, excluirPasta }
 }
 
 // Imagem de token: vai pro bucket e volta como URL pública.

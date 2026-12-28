@@ -77,6 +77,12 @@ import { EditorDeDocumento, JanelaDocumentos, LeitorDeDocumento } from './Janela
 import { IMAGEM_DOCUMENTO, podeLer, type Documento } from './documentos'
 import { useDocumentos } from './useDocumentos'
 import QuadroDePistas from './QuadroDePistas'
+import PainelResumo from './PainelResumo'
+import EditorResumo from './EditorResumo'
+import ReprodutorResumo from './ReprodutorResumo'
+import { useResumos } from './useResumos'
+import type { Resumo } from './resumo'
+import JanelaTransformar from './JanelaTransformar'
 import { usePistas } from './usePistas'
 import { useCanalDeSustos, type SustoDisparado } from './dadosDosSustos'
 import { ImagensMostradas } from './mostrarImagem'
@@ -275,6 +281,11 @@ export default function Mesa() {
   const combate = useCombate(pronta?.campanha.id, pronta?.campanha.system)
   const docs = useDocumentos(pronta?.campanha.id, userId ?? '', !!pronta && pronta.campanha.owner_id === userId, (d) => setDocLendo(d))
   const pistas = usePistas(pronta?.campanha.id)
+  // Resumo da sessão (28/12): o que está passando na tela e o que o mestre está montando.
+  const [assistindo, setAssistindo] = useState<Resumo | null>(null)
+  const [montandoResumo, setMontandoResumo] = useState<string | null>(null)
+  const resumos = useResumos(pronta?.campanha.id, setAssistindo)
+  const [transformando, setTransformando] = useState<string | null>(null)
   const [montandoCombate, setMontandoCombate] = useState<{ editando?: Combate; adicionarEm?: Combate } | null>(null)
   const [vdDe, setVdDe] = useState<Record<string, number | null>>({})
   const idsAmeacas = [...new Set(combate.combates.flatMap((c) => c.ameacas))].sort().join(',')
@@ -836,6 +847,33 @@ export default function Mesa() {
     return null
   }
 
+  // Transformar (28/12): o token pisca em todas as telas e, no clarão, já é a outra forma.
+  async function transformarAmeaca(a: Ator, campos: Partial<Ator>, noChat: boolean): Promise<string | null> {
+    const nova = campos.token_url && campos.token_url !== a.token_url ? await tamanhoDaImagem(campos.token_url) : null
+    objetos.transmitirTransformacao(objetos.objetos.filter((o) => o.actor_id === a.id).map((o) => o.id))
+    await new Promise((r) => setTimeout(r, 450))
+    const erro = await atores.transformar(a.id, campos, nova?.w ? nova.h / nova.w : null)
+    if (erro) return erro
+    if (noChat) {
+      const esc = (t: string) => t.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch]!)
+      const nome = campos.name ?? a.name
+      mostrarNoChat(nome === a.name ? `<b>${esc(nome)}</b> se transformou!` : `<b>${esc(a.name)}</b> se transformou em <b>${esc(nome)}</b>!`, { nome, foto: campos.token_url ?? null })
+    }
+    return null
+  }
+
+  async function novoResumo() {
+    const r = await resumos.criar({ titulo: `Sessão ${(resumos.resumos?.length ?? 0) + 1}` })
+    if (r) setMontandoResumo(r.id)
+    else avisar('Não deu pra criar o resumo.', true)
+  }
+
+  async function passarResumo(r: Resumo) {
+    if (!r.publicado && !window.confirm(`"${r.titulo}" ainda não foi publicado. Publicar e passar na tela de todos?`)) return
+    setAssistindo(r)
+    if (!(await resumos.passarParaTodos(r))) avisar('Não deu pra passar o resumo pros outros.', true)
+  }
+
   // Bloquear (12.9): quem pode mexer na ficha do alvo.
   function controlaAlvo(tokenId: string) {
     const o = objetos.objetos.find((x) => x.id === tokenId)
@@ -905,6 +943,8 @@ export default function Mesa() {
           return a ? variacoesDoToken(a) : []
         }}
         onAbrirVariacoes={setTokenDasVariacoes}
+        onTransformar={souMestre ? setTransformando : undefined}
+        ehAmeaca={(id) => atores.atores.some((a) => a.id === id && a.tipo === 'ameaca' && !!a.creature_id)}
         ferramenta={ferramenta}
         meusAlvos={alvosComNome.map((a) => a.token_id)}
         outrosAlvos={mira.outros}
@@ -1221,6 +1261,17 @@ export default function Mesa() {
               />
             ) : aba === 'playlist' ? (
               <PainelPlaylist souMestre={souMestre} userId={userId ?? ''} pl={playlists} />
+            ) : aba === 'resumo' ? (
+              <PainelResumo
+                souMestre={souMestre}
+                resumos={resumos.resumos}
+                onAssistir={setAssistindo}
+                onPassar={passarResumo}
+                onNovo={novoResumo}
+                onEditar={(r) => setMontandoResumo(r.id)}
+                onPublicar={(r, v) => resumos.salvar(r.id, { publicado: v }).then((ok) => ok || avisar('Não deu pra mudar o resumo.', true))}
+                onExcluir={(r) => window.confirm(`Excluir o resumo "${r.titulo}"? Não dá pra desfazer.`) && resumos.excluir(r.id)}
+              />
             ) : aba === 'config' ? (
               <PainelConfig
                 souMestre={souMestre}
@@ -1628,6 +1679,7 @@ export default function Mesa() {
             onAtacar={(ataque, autor) => atacarComAmeaca(ataque, autor, a.id)}
             meuId={userId}
             onEditarAmeaca={(id) => editarAmeaca({ id, duplicar: false })}
+            onTransformar={souMestre ? () => setTransformando(a.id) : undefined}
             onFechar={fechar}
           />
         )
@@ -1715,6 +1767,34 @@ export default function Mesa() {
         />
       )}
       {souMestre && geradorNpc && <GeradorDeNpc onCriar={(n) => { setGeradorNpc(false); void criarNPC(n.nome, null) }} onFechar={() => setGeradorNpc(false)} />}
+      {(() => {
+        const a = souMestre && transformando ? atores.atores.find((x) => x.id === transformando) : undefined
+        return a?.creature_id ? <JanelaTransformar key={a.id} ator={a} onTransformar={(campos, noChat) => transformarAmeaca(a, campos, noChat)} onFechar={() => setTransformando(null)} /> : null
+      })()}
+      {(() => {
+        const r = souMestre && montandoResumo ? resumos.resumos?.find((x) => x.id === montandoResumo) : undefined
+        if (!r || !userId) return null
+        return (
+          <EditorResumo
+            key={r.id}
+            resumo={r}
+            campanhaId={campanha.id}
+            mestreId={campanha.owner_id}
+            pessoas={membros.map((m) => ({ userId: m.userId, nome: m.personagem || m.nomeConta, foto: m.fotoPersonagem || m.fotoConta || null }))}
+            cenas={cenas.cenas.flatMap((c) => (c.background_url ? [{ nome: c.name, url: c.background_url, mini: c.miniatura_url }] : []))}
+            personagens={atores.atores.flatMap((a) => {
+              const foto = (a.character_id && atores.fichas[a.character_id]?.avatar_url) || null
+              return [...new Set([a.token_url, foto, a.creature_id ? atores.criaturas[a.creature_id]?.image_url : null])].flatMap((url) => (url ? [{ nome: a.name, url }] : []))
+            })}
+            musicas={playlists.sons.map((s) => ({ nome: s.name, url: s.url }))}
+            onSalvar={(campos) => resumos.salvar(r.id, campos)}
+            onEnviarImagem={(f) => enviarArquivoDoDiario(userId, f)}
+            onAssistir={setAssistindo}
+            onFechar={() => setMontandoResumo(null)}
+          />
+        )
+      })()}
+      {assistindo && <ReprodutorResumo key={assistindo.id} resumo={assistindo} campanha={campanha.name} cor={campanha.accent_color} onFechar={() => setAssistindo(null)} />}
       {susto && <SustoNaTela key={susto.id} susto={susto} onAcabou={() => setSusto(null)} />}
 
       <CelularNaMesa

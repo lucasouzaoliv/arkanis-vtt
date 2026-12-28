@@ -10,6 +10,7 @@ export type AbaDireita =
   | 'itens'
   | 'diario'
   | 'playlist'
+  | 'resumo'
   | 'config'
 
 export type CategoriaEsquerda = 'tokens' | 'desenho' | 'som' | 'escuridao' | 'nevoa' | 'paredes'
@@ -24,6 +25,7 @@ export const ABAS_DIREITA: { id: AbaDireita; rotulo: string; card: string }[] = 
   { id: 'itens', rotulo: 'Itens', card: 'KAN-53' },
   { id: 'diario', rotulo: 'Diário', card: 'KAN-53' },
   { id: 'playlist', rotulo: 'Lista de Reprodução', card: 'KAN-53' },
+  { id: 'resumo', rotulo: 'Resumo da Sessão', card: '' },
   { id: 'config', rotulo: 'Configurações', card: 'KAN-54' },
 ]
 
