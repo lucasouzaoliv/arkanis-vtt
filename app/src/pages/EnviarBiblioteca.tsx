@@ -43,18 +43,22 @@ export default function EnviarBiblioteca() {
       return
     }
     const linhas = pacote.itens.map((i) => ({ ...i, arquivo: `${pacote.pasta}/${i.arquivo}`, mini: i.mini ? `${pacote.pasta}/${i.mini}` : null }))
-    const { error } = await supabase.from('biblioteca_itens').upsert(linhas)
+    const { error } = linhas.length ? await supabase.from('biblioteca_itens').upsert(linhas) : { error: null }
+    const fichas = pacote.fichas ?? []
+    const nasFichas = !error && fichas.length ? (await supabase.rpc('importar_fichas', { fichas })).error : null
     esquecerBiblioteca()
     setEstado(null)
-    setAviso(error ? `Os arquivos subiram, mas a lista não: ${error.message}` : `Pronto! ${linhas.length} itens na biblioteca da mesa.`)
+    if (error) setAviso(`Os arquivos subiram, mas a lista não: ${error.message}`)
+    else if (nasFichas) setAviso(`As fichas não entraram: ${nasFichas.message}`)
+    else setAviso(`Pronto! ${[linhas.length && `${linhas.length} itens na biblioteca da mesa`, fichas.length && `${fichas.length} fichas no bestiário`].filter(Boolean).join(' e ')}.`)
   }
 
   return (
     <section>
       <h2>Biblioteca da mesa</h2>
-      <p className="acesso-vazio">Escolha a pasta de um pacote pronto pra colocar os mapas, sons e tokens dele na mesa.</p>
+      <p className="acesso-vazio">Escolha a pasta de um pacote pronto pra colocar os mapas, sons, tokens e fichas dele na mesa.</p>
       <label className="btn-pill acesso-pacote" aria-disabled={!!estado}>
-        {estado ? `Enviando ${estado.feitos} de ${estado.total}… não feche esta página` : 'Escolher pasta do pacote'}
+        {estado ? estado.total ? `Enviando ${estado.feitos} de ${estado.total} arquivos… não feche esta página` : 'Enviando fichas… não feche esta página' : 'Escolher pasta do pacote'}
         <input type="file" hidden disabled={!!estado} ref={(el) => el?.setAttribute('webkitdirectory', '')} onChange={(e) => { const l = e.target.files; enviar(l).catch((x: Error) => { setEstado(null); setAviso(`Parou no meio: ${x.message}. Escolha a pasta de novo pra completar.`) }) }} />
       </label>
       {aviso && <p className="acesso-aviso" role="status">{aviso}</p>}

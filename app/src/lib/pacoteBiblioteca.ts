@@ -1,13 +1,16 @@
 import type { TipoDaBiblioteca } from '../pages/Mesa/bibliotecaExtra'
 
 export type ItemDoPacote = { tipo: TipoDaBiblioteca; id: string; ordem: number; dados: Record<string, unknown>; arquivo: string; mini?: string }
-export type Pacote = { pasta: string; itens: ItemDoPacote[] }
+// Fichas do bestiário (texto das revistas, que não pode ficar no repositório público).
+export type FichaDoPacote = { fonte: string; nome: string; nova?: boolean; habilidades: unknown[]; acoes: unknown[]; dados: Record<string, unknown> }
+export type Pacote = { pasta: string; itens: ItemDoPacote[]; fichas?: FichaDoPacote[] }
 
 const CAMINHO = /^[a-z]+\/[a-z0-9.-]+\.(webp|mp3)$/
 
 // O que está errado no pacote, ou null se dá pra enviar.
 export function conferirPacote(p: Pacote, existe: (caminho: string) => boolean): string | null {
-  if (!p || !/^[a-z0-9]{8,}$/.test(p.pasta ?? '') || !Array.isArray(p.itens) || !p.itens.length) return 'O pacote.json desta pasta está incompleto.'
+  if (!p || !/^[a-z0-9]{8,}$/.test(p.pasta ?? '') || !Array.isArray(p.itens) || !(p.itens.length || p.fichas?.length)) return 'O pacote.json desta pasta está incompleto.'
+  if (p.fichas?.some((f) => !f.fonte || !f.nome || !Array.isArray(f.habilidades) || !Array.isArray(f.acoes))) return 'O pacote.json desta pasta está incompleto.'
   for (const i of p.itens) {
     if (!['token', 'mapa', 'som'].includes(i.tipo) || !i.id) return 'O pacote.json desta pasta está incompleto.'
     for (const c of i.mini ? [i.arquivo, i.mini] : [i.arquivo]) {

@@ -228,7 +228,7 @@ export default function FichaAmeaca({ criaturaId, pvAtual, pvMax, resistenciasAj
       `<b>${esc(a.tipo ? `${a.tipo.toUpperCase()} - ${a.nome}` : a.nome)}</b>`,
       a.teste ? `<b>Teste:</b> ${esc(a.teste)}` : '',
       a.dano ? `<b>Dano:</b> ${esc(a.dano)}` : '',
-      a.descricao ? esc(a.descricao) : '',
+      a.descricao ? esc(a.descricao).replace(/\n/g, '<br>') : '',
     ].filter(Boolean)
     onMostrar(linhas.join('<br>'), autor)
   }
@@ -409,7 +409,7 @@ export default function FichaAmeaca({ criaturaId, pvAtual, pvMax, resistenciasAj
                 {a.dano && (
                   <p className="ficha-ameaca-linha"><strong>Dano:</strong> {a.dano} {rolarDano(a.dano) !== null && dado(() => rolarDanoDaAcao(a), `Rolar dano de ${a.nome}`)}</p>
                 )}
-                {a.descricao && <p>{a.descricao}</p>}
+                {a.descricao && <p className="ficha-ameaca-texto">{a.descricao}</p>}
                 {podeRolar && onMostrar && (
                   <button type="button" className="mesa-botao ficha-ameaca-mostrar" onClick={() => mostrar(a)}>
                     <FontAwesomeIcon icon={faComment} /> Mostrar no chat

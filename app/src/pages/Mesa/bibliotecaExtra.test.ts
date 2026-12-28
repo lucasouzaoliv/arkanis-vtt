@@ -41,6 +41,13 @@ describe('Pacote da biblioteca', () => {
     expect(conferirPacote({ ...pacote, itens: [{ ...pacote.itens[0], arquivo: '../x.mp3' }] }, () => true)).toContain('inválido')
   })
 
+  it('aceita um pacote só de fichas, e recusa ficha sem ações', () => {
+    const ficha = { fonte: 'arquivos_secretos_02', nome: 'X', habilidades: [], acoes: [], dados: {} }
+    expect(conferirPacote({ pasta: 'abcdef12', itens: [], fichas: [ficha] }, () => false)).toBeNull()
+    expect(conferirPacote({ pasta: 'abcdef12', itens: [], fichas: [{ ...ficha, acoes: null as never }] }, () => false)).toContain('incompleto')
+    expect(conferirPacote({ pasta: 'abcdef12', itens: [] }, () => false)).toContain('incompleto')
+  })
+
   it('faz todos, uma vez cada', async () => {
     const feitos: number[] = []
     await emLotes([1, 2, 3, 4, 5, 6, 7], 3, async (n) => { await Promise.resolve(); feitos.push(n) })
