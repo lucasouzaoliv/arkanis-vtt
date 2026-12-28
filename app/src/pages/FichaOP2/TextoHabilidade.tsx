@@ -3,7 +3,8 @@ import DadoIcone from './DadoIcone'
 import { ehDado } from '../../sistemas/op2/dados'
 
 // Texto das habilidades do OP2 (sempre no mesmo padrão, pedido da Millie): **negrito** sai na cor do
-// tema, {d4} vira o ícone do dado e as linhas "- " viram lista.
+// tema, {d4} vira o ícone do dado e as linhas "- " viram lista. Nas regras, "§" é subtítulo e "|a|b"
+// é linha de tabela (a primeira é o cabeçalho).
 
 // Espaço da barra de ímpeto (o raio dos espaços preenchidos), usado nas listas do Ímpeto.
 export function IconeEspaco({ className = 'op2-esp-inline' }: { className?: string }) {
@@ -27,13 +28,39 @@ export default function TextoHabilidade({ texto }: { texto: string }) {
     if (lista.length) blocos.push(<ul key={`l${blocos.length}`}>{lista.map((l, i) => <li key={i}>{trecho(l, `li${blocos.length}-${i}`)}</li>)}</ul>)
     lista = []
   }
+  let tabela: string[][] = []
+  const fecharTabela = () => {
+    if (tabela.length) {
+      const [topo, ...linhas] = tabela
+      const k = blocos.length
+      blocos.push(
+        <div key={`t${k}`} className="op2-tabela">
+          <table>
+            <thead><tr>{topo.map((c, i) => <th key={i}>{trecho(c, `th${k}-${i}`)}</th>)}</tr></thead>
+            <tbody>{linhas.map((l, n) => <tr key={n}>{l.map((c, i) => <td key={i}>{trecho(c, `td${k}-${n}-${i}`)}</td>)}</tr>)}</tbody>
+          </table>
+        </div>,
+      )
+    }
+    tabela = []
+  }
   for (const linha of texto.split('\n')) {
+    if (linha.startsWith('|')) {
+      fecharLista()
+      tabela.push(linha.slice(1).split('|'))
+      continue
+    }
+    fecharTabela()
     if (linha.startsWith('- ')) lista.push(linha.slice(2))
-    else {
+    else if (linha.startsWith('§')) {
+      fecharLista()
+      blocos.push(<h4 key={`h${blocos.length}`}>{linha.slice(1)}</h4>)
+    } else {
       fecharLista()
       if (linha.trim()) blocos.push(<p key={`p${blocos.length}`}>{trecho(linha, `p${blocos.length}`)}</p>)
     }
   }
   fecharLista()
+  fecharTabela()
   return <div className="op2-texto">{blocos}</div>
 }

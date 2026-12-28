@@ -1677,7 +1677,7 @@ export default function Mesa() {
             onMudarPv={(pv) => atores.salvar(a.id, { pv_atual: pv })}
             onMudarCondicoes={(condicoes, condicoes_personalizadas) => atores.salvar(a.id, { condicoes, condicoes_personalizadas })}
             onAjustar={(campos) => atores.salvar(a.id, campos)}
-            onRolar={rolarNoChat}
+            onRolar={(r, autor) => rolarNoChat(r.efeito ? { ...r, efeito: { ...r.efeito, origem: { actor_id: a.id } } } : r, autor)}
             onMostrar={mostrarNoChat}
             alvos={alvosComNome}
             onAtacar={(ataque, autor) => atacarComAmeaca(ataque, autor, a.id)}

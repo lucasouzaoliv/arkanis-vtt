@@ -44,7 +44,7 @@ const ARMA_POR_NOME: [RegExp, EfeitoDeArma][] = [
   [/montante/, 'montante'],
   [/florete/, 'florete'],
   [/gadanho|foice/, 'foice'],
-  [/garra|gancho|unha/, 'garra'],
+  [/garra|gancho|unha|apanhar os culpados/, 'garra'],
   [/mordida|morder|presas|dentada|devorar|bocarra/, 'mordida'],
   [/tentaculo|chicotada|cauda|lingua/, 'tentaculo'],
   [/faca|facao|punhal|adaga|canivete|estilete|navalha|bisturi|baioneta|sai\b|tanto\b/, 'faca'],
@@ -52,7 +52,7 @@ const ARMA_POR_NOME: [RegExp, EfeitoDeArma][] = [
   [/marreta|martelo/, 'marreta'],
   [/\bmaca\b/, 'maca'],
   [/corrente|nunchaku|chicote/, 'corrente'],
-  [/bastao|cajado|cassetete|pe de cabra|improvisad|\bpa\b|taco/, 'bastao'],
+  [/bastao|cajado|cassetete|pe de cabra|improvisad|\bpa\b|taco|\bvaras?\b/, 'bastao'],
   [/\blanca\b|tridente|arpao/, 'lanca'],
   [/espada|machete|sabre|lamina/, 'espada'],
 ]
@@ -229,7 +229,18 @@ export type AcaoNaMesa = {
 }
 
 // Quem fez e em quem: vai junto com a rolagem do ritual e do item (28/12).
-export type EfeitoDaRolagem = { tipo: 'ritual' | 'item'; nome: string; elemento?: string | null; alvos: Alvo[] }
+export type EfeitoDaRolagem = {
+  tipo: 'ritual' | 'item' | 'arma'
+  nome: string
+  elemento?: string | null
+  alvos: Alvo[]
+  // Ataque do Ordem 2, que já sai resolvido: o tipo de dano, se errou e se foi crítico.
+  dano?: string | null
+  errou?: boolean
+  critico?: boolean
+  // Ameaça que rolou (o jogador vai pelo personagem da mensagem).
+  origem?: { actor_id: string }
+}
 
 const nomeDaFonte = (fonte: string) => {
   const m = /^o (ritual|item)\s+(.+)$/i.exec(fonte.trim())
@@ -269,14 +280,18 @@ export function acoesDaMensagem(m: Mensagem): AcaoNaMesa[] {
     }
   } else if (m.rolagem) {
     const r = m.rolagem
-    const origem = { character_id: m.character_id, actor_id: null }
+    const origem = { character_id: m.character_id, actor_id: r.efeito?.origem?.actor_id ?? null }
     const alvos = (r.efeito?.alvos ?? []).map((x) => x.token_id)
     const nome = r.efeito?.nome ?? r.ritual?.nome ?? ''
     if (r.efeito?.tipo === 'item') {
       const efeito = efeitoDoItem(nome)
       if (efeito) lista.push({ chave: `${m.id}:item`, origem, alvos, disparo: { tipo: 'item', efeito } })
-    } else if (r.ritual) {
-      const elemento = elementoDe(r.efeito?.elemento ?? r.ritual.elemento)
+    } else if (r.efeito?.tipo === 'arma') {
+      const { dano = null, errou = false, critico = false } = r.efeito
+      lista.push({ chave: `${m.id}:arma`, origem, alvos, disparo: { tipo: 'arma', efeito: efeitoDaArma(nome, dano, r.som), som: { nome, dano, som: r.som ?? null }, erros: errou ? alvos : [], critico } })
+      if (dano && !errou && alvos.length) lista.push({ chave: `${m.id}:dano`, origem, alvos, disparo: { tipo: 'dano', danos: [sem(dano)], critico, atingidos: alvos } })
+    } else if (r.ritual || r.efeito?.tipo === 'ritual') {
+      const elemento = elementoDe(r.efeito?.elemento ?? r.ritual?.elemento)
       lista.push({ chave: `${m.id}:ritual`, origem, alvos, disparo: { tipo: 'ritual', nome, ritual: ritualConhecido(nome), elemento, jeito: jeitoDoRitual(nome, !!r.dice?.length) } })
     } else {
       // Ataque sem alvo marcado: sai pra frente do token.

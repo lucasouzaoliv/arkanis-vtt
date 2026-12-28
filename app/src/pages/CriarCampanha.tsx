@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { supabase } from '../lib/supabase'
 import { subirArquivo } from '../lib/arquivos'
 import { useAuth } from '../lib/AuthContext'
+import MesasProntas from './MesasProntas'
 import { SISTEMAS } from '../lib/sistemas'
 
 // Criar Campanha (spec 4.4): nome, descrição, capa, cor de destaque e o jogo.
@@ -109,6 +110,7 @@ export default function CriarCampanha() {
     <main className="criar-campanha" style={{ '--cc-destaque': cor } as React.CSSProperties}>
       <h1>{editandoId ? 'Editar Campanha' : 'Criar Campanha'}</h1>
       {carregando && <p>Carregando…</p>}
+      {!editandoId && <MesasProntas />}
 
       <section>
         <h2>Informações básicas</h2>

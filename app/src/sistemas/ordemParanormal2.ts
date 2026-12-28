@@ -11,7 +11,7 @@ export const ID_OP2 = 'ordem_paranormal_2'
 
 const semAcento = (t: string) => t.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim()
 
-// Todas as perícias dos dois cenários, com os campos ("Aptidão (Artes)"), sem repetir.
+// Todas as perícias dos cenários, com os campos ("Aptidão (Artes)"), sem repetir.
 const PERICIAS_OP2 = [...new Set(Object.values(CENARIOS).flatMap((c) => c.pericias.flatMap((p) => (p.campos ? [p.nome, ...p.campos.map((campo) => `${p.nome} (${campo})`)] : [p.nome]))))].sort((a, b) => a.localeCompare(b, 'pt-BR'))
 
 export const ordemParanormal2: Sistema = {
@@ -19,12 +19,12 @@ export const ordemParanormal2: Sistema = {
   nome: 'Ordem Paranormal 2',
   pericias: PERICIAS_OP2,
   atributos: ATRIBUTOS.map((a) => ({ id: a.id, rotulo: a.nome })),
-  // Playtest: só fala em alcance curto e longo; as distâncias seguem as do Ordem 1.
+  // Playtest Gamma: curto é a distância de uma arma arremessada (uns 20 m) e longo, até uns 100 m.
   alcances: [
     { id: 'pessoal', rotulo: 'Pessoal', metros: null },
     { id: 'toque', rotulo: 'Toque', metros: 1.5 },
-    { id: 'curto', rotulo: 'Curto (9 m)', metros: 9 },
-    { id: 'longo', rotulo: 'Longo (36 m)', metros: 36 },
+    { id: 'curto', rotulo: 'Curto (20 m)', metros: 20 },
+    { id: 'longo', rotulo: 'Longo (100 m)', metros: 100 },
     { id: 'ilimitado', rotulo: 'Ilimitado', metros: null },
   ],
   // Dano físico tira PV; dano emocional tira PD (entra na mesa como "mental").

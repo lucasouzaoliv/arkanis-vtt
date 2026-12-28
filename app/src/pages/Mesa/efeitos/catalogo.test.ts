@@ -79,6 +79,14 @@ describe('o que a mensagem dispara', () => {
     expect(acoesDaMensagem({ ...base, acao: cura } as unknown as Mensagem)[0]).toMatchObject({ disparo: { ritual: 'cicatrizacao' } })
     expect(acoesDaMensagem({ ...base, acao: { ...cura, fonte: 'o item Cicatrizante' } } as unknown as Mensagem)[0]).toMatchObject({ disparo: { tipo: 'item', efeito: 'spray-cura' } })
   })
+  it('ataque do Ordem 2: já sai resolvido, da ficha ou da ameaça', () => {
+    const r = { label: 'Ataque: Pistola', total: 9, detail: '', dice: [{ sides: 10, value: 6 }], bonus: 0, efeito: { tipo: 'arma', nome: 'Pistola', dano: 'perfuração', errou: false, critico: false, alvos: [{ token_id: 't1', nome: 'K' }] } }
+    expect(acoesDaMensagem({ ...base, rolagem: r } as unknown as Mensagem)).toMatchObject([{ chave: 'm1:arma', alvos: ['t1'], disparo: { efeito: 'pistola', erros: [] } }, { chave: 'm1:dano', disparo: { danos: ['perfuracao'], atingidos: ['t1'] } }])
+    const errou = acoesDaMensagem({ ...base, rolagem: { ...r, efeito: { ...r.efeito, nome: 'Espancar com Varas', errou: true, origem: { actor_id: 'k' } } } } as unknown as Mensagem)
+    expect(errou).toMatchObject([{ origem: { actor_id: 'k' }, disparo: { efeito: 'bastao', erros: ['t1'] } }])
+    expect(efeitoDaArma('Apanhar os Culpados')).toBe('garra')
+    expect(efeitoDaArma('Chicotear com Correntes')).toBe('corrente')
+  })
   it('perícia comum não dispara nada', () => {
     expect(acoesDaMensagem({ ...base, rolagem: { label: 'Teste de Luta', total: 9, detail: '', dice: [{ sides: 20, value: 9 }], bonus: 0 } } as unknown as Mensagem)).toEqual([])
   })

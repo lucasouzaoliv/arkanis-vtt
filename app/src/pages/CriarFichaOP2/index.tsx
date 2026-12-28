@@ -6,6 +6,10 @@ import { destinoDepoisDoConvite } from '../../lib/convitePendente'
 import { fichaDaPronta, fichaVazia, type FichaNova } from '../../sistemas/op2/ficha'
 import { CENARIOS, type IdCenario } from '../../sistemas/op2/cenarios'
 import { fichasDoCenario, type FichaPronta, type Perfil } from '../../sistemas/op2/fichasProntas'
+import CriacaoRapida from './CriacaoRapida'
+import { useConteudoOP2 } from '../../lib/conteudoOP2'
+import { fichaDoPacote } from '../../sistemas/op2/criacao'
+import { FICHAS_PRONTAS } from '../../sistemas/op2/fichasProntas'
 import fundo from '../../assets/op2/background-idolo-de-pedra.webp'
 import ornamento from '../../assets/op2/title-decoration.svg'
 
@@ -39,6 +43,7 @@ export default function CriarFichaOP2() {
   const [ato, setAto] = useState('ato1')
   const [aviso, setAviso] = useState<string | null>(null)
   const [criando, setCriando] = useState(false)
+  const { conteudo } = useConteudoOP2()
   const { session } = useAuth()
   const navigate = useNavigate()
   const atos = CENARIOS[cenario].atos
@@ -75,6 +80,12 @@ export default function CriarFichaOP2() {
         </header>
 
         <div className="op2-escolha-colunas">
+          {cenario === 'krampus' && conteudo.ocupacao.length ? (
+            <section className="op2-coluna-perfis" aria-label="Criação rápida">
+              <div className="op2-moldura"><p>Crie um agente novo em <strong>três passos...</strong></p></div>
+              <CriacaoRapida conteudo={conteudo} onCriar={criar} />
+            </section>
+          ) : (
           <section className="op2-coluna-perfis" aria-label="Ficha vazia">
             <div className="op2-moldura">
               <p>Selecione um perfil e comece com uma <strong>ficha vazia...</strong></p>
@@ -89,6 +100,7 @@ export default function CriarFichaOP2() {
               </button>
             ))}
           </section>
+          )}
 
           <section className="op2-coluna-prontas" aria-label="Fichas prontas">
             <p className="op2-prontas-titulo">...ou selecione uma <strong>ficha pronta.</strong></p>
@@ -103,7 +115,21 @@ export default function CriarFichaOP2() {
                 <img src={ornamento} alt="" className="op2-ornamento espelhado" />
               </div>
             )}
+            {cenario === 'krampus' && !conteudo.ficha.length && <p className="op2-regras-aviso">As fichas deste cenário ainda não foram colocadas no site.</p>}
             <div className="op2-fichas">
+              {cenario === 'krampus' && conteudo.ficha.map((f) => {
+                const pronta = FICHAS_PRONTAS.find((x) => x.id === f.id)
+                return (
+                  <button key={f.id} type="button" className={`op2-ficha op2-ficha-gamma op2-perfil-${f.perfil}`} title={f.resumo} onClick={() => criar(fichaDoPacote(f, conteudo.habilidade))}>
+                    {pronta && <span className="op2-ficha-rosto" style={{ backgroundImage: `url(${cardDa(pronta)})` }} />}
+                    <span className="op2-ficha-texto">
+                      <span><b>{f.perfil}</b> · {f.vocacao}</span>
+                      <strong>{f.nome}</strong>
+                      <small>Nível {f.nivel}</small>
+                    </span>
+                  </button>
+                )
+              })}
               {fichas.map((f) => (
                 <button key={f.id} type="button" className={`op2-ficha op2-perfil-${f.perfil}`} onClick={() => escolherPronta(f)} aria-label={`${f.nome}${f.sobrenome ? ` ${f.sobrenome}` : ''}, ${f.perfil}, ${f.vocacao}, nível ${f.nivel}`}>
                   <img src={cardDa(f)} alt="" draggable={false} />

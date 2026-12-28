@@ -2,6 +2,9 @@ import { useState } from 'react'
 import TextoHabilidade from './TextoHabilidade'
 import { CENARIOS, type IdCenario } from '../../sistemas/op2/cenarios'
 import { HABILIDADES, type Habilidade } from '../../sistemas/op2/habilidades'
+import Arsenal, { LinhaDaArma } from './Arsenal'
+import { useConteudoOP2, type ConteudoOP2 } from '../../lib/conteudoOP2'
+import { cargaDaFicha, doArsenal, MUNICAO_DA_RAJADA, NOME_DO_DANO, type ArmaOP2, type ItemDoArsenal } from '../../sistemas/op2/arsenal'
 import type { EquipamentoNaFicha, FichaOP2, HabilidadeNaFicha } from '../../sistemas/op2/ficha'
 
 // Coluna direita da ficha do OP2 (prints de 05/11): abas Habilidades e Equipamentos com o botão +,
@@ -85,8 +88,39 @@ function CartaoHabilidade({ h, aberto, onAlternar, onMudar, onEditar, onRemover 
   )
 }
 
-function CartaoEquipamento({ e, aberto, onAlternar, onMudar, onEditar, onRemover }: {
+export type ModoDeAtaque = { distancia: 'curto' | 'longo'; rajada: boolean; arremesso: boolean }
+const formatarEspacos = (n: number) => (n % 1 ? `${Math.floor(n) || ''}½` : String(n))
+
+// Botões de quem ataca com a arma: um clique rola, gasta a munição e dispara o efeito na mesa.
+function AcoesDaArma({ e, arma, onAtacar, onMudar }: { e: EquipamentoNaFicha; arma: ArmaOP2; onAtacar: (m: ModoDeAtaque) => void; onMudar: (e: EquipamentoNaFicha) => void }) {
+  const municao = e.municao ?? arma.municao ?? 0
+  const semBala = !!arma.municao && municao < 1
+  const aDistancia = arma.pericia === 'pontaria'
+  const atacar = (m: Partial<ModoDeAtaque>) => onAtacar({ distancia: 'curto', rajada: false, arremesso: false, ...m })
+  return (
+    <>
+      <LinhaDaArma arma={arma} />
+      <div className="op2-arma-acoes">
+        <button type="button" className="principal" disabled={semBala} onClick={() => atacar({})}>{aDistancia ? 'Atirar' : 'Atacar'}</button>
+        {aDistancia && <button type="button" disabled={semBala} title="Alcance longo: DT 10" onClick={() => atacar({ distancia: 'longo' })}>De longe</button>}
+        {arma.arremessavel && <button type="button" title="Ataque à distância, com Pontaria" onClick={() => atacar({ arremesso: true })}>Arremessar</button>}
+        {arma.rajada && <button type="button" disabled={municao < MUNICAO_DA_RAJADA} title={`Gasta ${MUNICAO_DA_RAJADA} munições`} onClick={() => atacar({ rajada: true })}>Rajada</button>}
+        {!!arma.municao && (
+          <button type="button" disabled={municao >= arma.municao} title={arma.recargaLivre ? 'Ação livre' : 'Gasta uma ação'} onClick={() => onMudar({ ...e, municao: arma.municao })}>
+            Recarregar <small>{municao}/{arma.municao}</small>
+          </button>
+        )}
+      </div>
+    </>
+  )
+}
+
+function CartaoEquipamento({ e, arma, onAtacar, onUsar, onVestir, aberto, onAlternar, onMudar, onEditar, onRemover }: {
   e: EquipamentoNaFicha
+  arma?: ArmaOP2
+  onAtacar: (m: ModoDeAtaque) => void
+  onUsar?: () => void
+  onVestir: () => void
   aberto: boolean
   onAlternar: () => void
   onMudar: (e: EquipamentoNaFicha) => void
@@ -97,8 +131,16 @@ function CartaoEquipamento({ e, aberto, onAlternar, onMudar, onEditar, onRemover
     <div className={`op2-cartao${aberto ? ' aberto' : ''}`}>
       <button type="button" className="op2-cartao-topo" onClick={onAlternar} aria-expanded={aberto}>
         <span className="op2-cartao-titulo">{e.nome}</span>
+        {e.vestido && <small className="op2-vestido">vestido</small>}
         <span className="op2-chevron" aria-hidden>{aberto ? '︿' : '﹀'}</span>
       </button>
+      {arma && <AcoesDaArma e={e} arma={arma} onAtacar={onAtacar} onMudar={onMudar} />}
+      {(e.vestir || onUsar) && (
+        <div className="op2-arma-acoes">
+          {e.vestir && <button type="button" aria-pressed={!!e.vestido} onClick={onVestir}>{e.vestido ? 'Tirar' : 'Vestir'}</button>}
+          {onUsar && <button type="button" disabled={!!e.usos && e.usos.gastos >= e.usos.maximo} onClick={onUsar}>Usar</button>}
+        </div>
+      )}
       {e.usos && (
         <Contador c={{ tipo: 'marcadores', maximo: e.usos.maximo, valor: e.usos.gastos }} onMudar={(gastos) => onMudar({ ...e, usos: { ...e.usos!, gastos } })} />
       )}
@@ -118,8 +160,9 @@ function CartaoEquipamento({ e, aberto, onAlternar, onMudar, onEditar, onRemover
 const OPCOES_DE_BARRA = [0, 1, 2, 3, 4, 5, 6, 7]
 
 // Janela de habilidades: Seleção (catálogo por cenário) e Criação (a própria).
-function JanelaHabilidades({ cenarioInicial, editando, onAdicionar, onSalvar, onFechar }: {
+function JanelaHabilidades({ cenarioInicial, conteudo, editando, onAdicionar, onSalvar, onFechar }: {
   cenarioInicial: IdCenario
+  conteudo: ConteudoOP2
   editando: HabilidadeNaFicha | null
   onAdicionar: (h: Habilidade) => void
   onSalvar: (h: HabilidadeNaFicha) => void
@@ -132,7 +175,13 @@ function JanelaHabilidades({ cenarioInicial, editando, onAdicionar, onSalvar, on
   const [nome, setNome] = useState(editando?.nome ?? '')
   const [texto, setTexto] = useState(editando?.texto ?? '')
   const [barra, setBarra] = useState(editando?.contador?.maximo ?? 0)
-  const lista = HABILIDADES.filter((h) => h.cenario === cenario && sem(h.nome).includes(sem(busca.trim()))).sort((a, b) => a.nome.localeCompare(b.nome))
+  // As do Krampus vêm do pacote (o texto não fica no repositório).
+  const doPacote: Habilidade[] = [
+    ...conteudo.perfil.map((p) => ({ ...p.habilidade, origem: p.nome })),
+    ...conteudo.vocacao.map((v) => ({ id: `vocacao-${v.id}`, nome: v.nome, texto: v.texto, origem: 'Vocação' })),
+    ...conteudo.habilidade.map((h) => ({ ...h, nome: `${h.nome.replace(/ \(.*\)$/, '')} (nível 6)`, origem: 'Agentes' })),
+  ].map((h) => ({ ...h, cenario: 'krampus' as const }))
+  const lista = [...HABILIDADES, ...doPacote].filter((h) => h.cenario === cenario && sem(h.nome).includes(sem(busca.trim()))).sort((a, b) => a.nome.localeCompare(b.nome))
 
   return (
     <div className="op2-janela-fundo" onPointerDown={(e) => e.target === e.currentTarget && onFechar()}>
@@ -203,27 +252,44 @@ function JanelaHabilidades({ cenarioInicial, editando, onAdicionar, onSalvar, on
 
 const OPCOES_DE_USOS = [0, 1, 2, 3, 4, 5, 6, 8, 10]
 
-function JanelaEquipamento({ editando, onSalvar, onFechar }: { editando: EquipamentoNaFicha | null; onSalvar: (e: EquipamentoNaFicha) => void; onFechar: () => void }) {
+function JanelaEquipamento({ editando, arsenal, onAdicionar, onSalvar, onFechar }: { editando: EquipamentoNaFicha | null; arsenal: ItemDoArsenal[]; onAdicionar: (i: ItemDoArsenal) => void; onSalvar: (e: EquipamentoNaFicha) => void; onFechar: () => void }) {
+  const [aba, setAba] = useState<'arsenal' | 'criacao'>(editando || !arsenal.length ? 'criacao' : 'arsenal')
+  const [arma, setArma] = useState<'' | 'luta' | 'pontaria'>(editando?.arma?.pericia ?? '')
+  const [mod, setMod] = useState(editando?.arma?.mod ?? 2)
+  const [tipoDano, setTipoDano] = useState<ArmaOP2['tipo']>(editando?.arma?.tipo ?? 'corte')
+  const [municao, setMunicao] = useState(editando?.arma?.municao ?? 0)
+  const [espacos, setEspacos] = useState(editando?.espacos ?? 1)
   const [nome, setNome] = useState(editando?.nome ?? '')
   const [usos, setUsos] = useState(editando?.usos?.maximo ?? 0)
   const [descricao, setDescricao] = useState(editando?.descricao ?? '')
   return (
     <div className="op2-janela-fundo" onPointerDown={(e) => e.target === e.currentTarget && onFechar()}>
-      <div className="op2-janela" role="dialog" aria-label="Criação de Equipamentos">
+      <div className="op2-janela-pilha">
+      {!editando && !!arsenal.length && (
+        <div className="op2-janela-abas">
+          <button type="button" className={aba === 'arsenal' ? 'ativa' : undefined} onClick={() => setAba('arsenal')}>Arsenal da Van</button>
+          <button type="button" className={aba === 'criacao' ? 'ativa' : undefined} onClick={() => setAba('criacao')}>Criação de Equipamentos</button>
+        </div>
+      )}
+      <div className="op2-janela" role="dialog" aria-label={aba === 'arsenal' ? 'Arsenal da Van' : 'Criação de Equipamentos'}>
         <header className="op2-janela-topo">
-          <h3>{editando ? 'Editar Equipamento' : 'Criação de Equipamentos'}</h3>
+          <h3>{aba === 'arsenal' ? 'Arsenal da Van' : editando ? 'Editar Equipamento' : 'Criação de Equipamentos'}</h3>
           <button type="button" aria-label="Fechar" onClick={onFechar}>✕</button>
         </header>
-        <form
+        {aba === 'arsenal' ? <Arsenal itens={arsenal} onAdicionar={onAdicionar} /> : <form
           className="op2-criacao"
           onSubmit={(e) => {
             e.preventDefault()
             if (!nome.trim() || !descricao.trim()) return
             onSalvar({
+              ...editando,
               id: editando?.id ?? crypto.randomUUID(),
               nome: nome.trim(),
               descricao: descricao.trim(),
               usos: usos ? { maximo: usos, gastos: Math.min(usos, editando?.usos?.gastos ?? 0) } : null,
+              espacos,
+              arma: arma ? { maos: 1, habilidades: '', ...editando?.arma, pericia: arma, mod, tipo: tipoDano, municao: municao || undefined } : undefined,
+              municao: arma && municao ? Math.min(municao, editando?.municao ?? municao) : undefined,
             })
           }}
         >
@@ -235,15 +301,59 @@ function JanelaEquipamento({ editando, onSalvar, onFechar }: { editando: Equipam
               </select>
             </label>
           </div>
+          <div className="op2-criacao-linha">
+            <label className="op2-campo op2-campo-curto">Espaços
+              <select value={espacos} onChange={(e) => setEspacos(Number(e.target.value))}>
+                {[0, 0.5, 1, 2, 3, 4].map((n) => <option key={n} value={n}>{n ? formatarEspacos(n) : 'Nenhum'}</option>)}
+              </select>
+            </label>
+            <label className="op2-campo">É uma arma?
+              <select value={arma} onChange={(e) => setArma(e.target.value as typeof arma)}>
+                <option value="">Não</option><option value="luta">Corpo a corpo (Luta)</option><option value="pontaria">À distância (Pontaria)</option>
+              </select>
+            </label>
+          </div>
+          {arma && (
+            <div className="op2-criacao-linha">
+              <label className="op2-campo">Dano: RA +<input type="number" min={0} value={mod} onChange={(e) => setMod(Math.max(0, Number(e.target.value) || 0))} /></label>
+              <label className="op2-campo">Tipo
+                <select value={tipoDano} onChange={(e) => setTipoDano(e.target.value as ArmaOP2['tipo'])}>
+                  {Object.entries(NOME_DO_DANO).map(([k, n]) => <option key={k} value={k}>{n}</option>)}
+                </select>
+              </label>
+              <label className="op2-campo">Munição<input type="number" min={0} value={municao} onChange={(e) => setMunicao(Math.max(0, Number(e.target.value) || 0))} /></label>
+            </div>
+          )}
           <label className="op2-campo">Descrição*<textarea value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Descrição do Equipamento" rows={7} required /></label>
           <button type="submit" className="op2-botao-adicionar">{editando ? 'Salvar' : 'Adicionar'}</button>
-        </form>
+        </form>}
+      </div>
       </div>
     </div>
   )
 }
 
-export default function Habilidades({ op2, mudar }: { op2: FichaOP2; mudar: Mudar }) {
+export default function Habilidades({ op2, mudar, onAtacar, onUsar }: {
+  op2: FichaOP2
+  mudar: Mudar
+  onAtacar: (e: EquipamentoNaFicha, arma: ArmaOP2, m: ModoDeAtaque) => void
+  onUsar: (e: EquipamentoNaFicha) => void
+}) {
+  const { conteudo } = useConteudoOP2()
+  const [avisoVestir, setAvisoVestir] = useState(false)
+  // Arma anotada só pelo nome (ficha antiga, item recebido): vale a do arsenal com o mesmo nome.
+  const armaDe = (e: EquipamentoNaFicha) => e.arma ?? conteudo.equipamento.find((i) => i.arma && sem(i.nome) === sem(e.nome.trim()))?.arma
+  const carga = cargaDaFicha(op2.equipamentos, op2.atributos.fisico)
+  // Vestir: no máximo dois itens; a proteção dá os pontos de armadura dela.
+  function vestir(e: EquipamentoNaFicha) {
+    if (!e.vestido && op2.equipamentos.filter((x) => x.vestido).length >= 2) return setAvisoVestir(true)
+    setAvisoVestir(false)
+    mudar((f) => ({
+      ...f,
+      pontosDeArmadura: Math.max(0, f.pontosDeArmadura + (e.vestido ? -1 : 1) * (e.armadura ?? 0)),
+      equipamentos: f.equipamentos.map((x) => (x.id === e.id ? { ...x, vestido: !e.vestido } : x)),
+    }))
+  }
   const [aba, setAba] = useState<'habilidades' | 'equipamentos'>('habilidades')
   const [busca, setBusca] = useState('')
   const [abertos, setAbertos] = useState<string[]>([])
@@ -291,25 +401,35 @@ export default function Habilidades({ op2, mudar }: { op2: FichaOP2; mudar: Muda
             />
           ))}
         </>
-      ) : op2.equipamentos.length ? (
-        op2.equipamentos.map((e) => (
+      ) : op2.equipamentos.length ? (<>
+        <p className={`op2-carga op2-carga-${carga.estado}`}>
+          Carga <strong>{formatarEspacos(carga.total) || '0'}</strong> de {carga.livre}
+          {carga.estado === 'lento' ? ` · lento (até ${carga.maximo})` : carga.estado === 'demais' ? ` · passou do máximo (${carga.maximo})` : ''}
+        </p>
+        {avisoVestir && <p className="op2-carga op2-carga-lento" role="status">Você já está vestindo dois itens. Tire um antes.</p>}
+        {op2.equipamentos.map((e) => (
           <CartaoEquipamento
             key={e.id}
             e={e}
+            arma={armaDe(e)}
+            onAtacar={(m) => onAtacar(e, armaDe(e)!, m)}
+            onUsar={e.consumivel || (e.usos && !e.arma) ? () => onUsar(e) : undefined}
+            onVestir={() => vestir(e)}
             aberto={abertos.includes(e.id)}
             onAlternar={() => alternar(e.id)}
             onMudar={salvarEquipamento}
             onEditar={() => setJanela({ tipo: 'equipamento', editando: e })}
-            onRemover={() => window.confirm(`Remover ${e.nome}?`) && mudar((f) => ({ ...f, equipamentos: f.equipamentos.filter((x) => x.id !== e.id) }))}
+            onRemover={() => window.confirm(`Remover ${e.nome}?`) && mudar((f) => ({ ...f, pontosDeArmadura: Math.max(0, f.pontosDeArmadura - (e.vestido ? e.armadura ?? 0 : 0)), equipamentos: f.equipamentos.filter((x) => x.id !== e.id) }))}
           />
-        ))
-      ) : (
+        ))}
+      </>) : (
         <div className="op2-equip-vazio">Adicione novos equipamentos para vê-los aqui.</div>
       )}
 
       {janela?.tipo === 'habilidade' && (
         <JanelaHabilidades
           cenarioInicial={op2.cenario}
+          conteudo={conteudo}
           editando={janela.editando}
           onAdicionar={(h) => {
             const id = op2.habilidades.some((x) => x.id === h.id) ? `${h.id}-${crypto.randomUUID().slice(0, 6)}` : h.id
@@ -321,7 +441,7 @@ export default function Habilidades({ op2, mudar }: { op2: FichaOP2; mudar: Muda
         />
       )}
       {janela?.tipo === 'equipamento' && (
-        <JanelaEquipamento editando={janela.editando} onSalvar={(e) => { salvarEquipamento(e); setJanela(null) }} onFechar={() => setJanela(null)} />
+        <JanelaEquipamento editando={janela.editando} arsenal={conteudo.equipamento} onAdicionar={(i) => salvarEquipamento(doArsenal(i))} onSalvar={(e) => { salvarEquipamento(e); setJanela(null) }} onFechar={() => setJanela(null)} />
       )}
     </div>
   )

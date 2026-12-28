@@ -15,6 +15,7 @@ export type CriaturaDaForma = { id: string; name: string; vd: number | null; ima
 
 // Fichas da mesma pessoa nas revistas: as duas formas (ou os estágios, na ordem).
 const FAMILIAS = [
+  ['Krampus (Fase 1)', 'Krampus (Fase 2)', 'Krampus (Fase 3)'],
   ['Jonas Aguiar', 'Mutilador Noturno'],
   ['Dalmo Magno', 'Colosso'],
   ['Jae-Yoon', 'X'],

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import AbaAgente from './AbaAgente'
 import AbaInvestigacao from './AbaInvestigacao'
+import AbaRegras from './AbaRegras'
 import AbaRelacoes from './AbaRelacoes'
 import { useFichaOP2, type PersonagemOP2 } from './useFichaOP2'
 import HistoricoRolagens from '../CharacterSheet/HistoricoRolagens'
@@ -12,7 +13,7 @@ import arkanisLogo from '../../assets/icons/arkanis-logo.png'
 
 // Ficha de Ordem Paranormal 2 (prints do site oficial, 05/11/2026). A cor do tema segue o perfil e
 // o fundo segue o cenário.
-const ABAS = ['Agente', 'Investigação', 'Relações'] as const
+const ABAS = ['Agente', 'Investigação', 'Relações', 'Regras'] as const
 
 export default function FichaOP2({ character }: { character: CharacterRecord }) {
   const personagem = character as unknown as PersonagemOP2
@@ -40,6 +41,7 @@ export default function FichaOP2({ character }: { character: CharacterRecord }) 
       {historico && <HistoricoRolagens character={character} onClose={() => setHistorico(false)} />}
       {aba === 'Agente' && <AbaAgente personagem={personagem} ficha={ficha} />}
       {aba === 'Investigação' && <AbaInvestigacao op2={op2} mudar={ficha.mudar} />}
+      {aba === 'Regras' && <AbaRegras />}
       {aba === 'Relações' && <AbaRelacoes op2={op2} mudar={ficha.mudar} />}
     </main>
   )

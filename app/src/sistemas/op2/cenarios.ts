@@ -1,11 +1,11 @@
 import type { Dado } from './dados'
 
-// Os dois cenários dos playtests de Ordem Paranormal 2. A lista de perícias muda de um pro outro,
+// Os cenários dos playtests de Ordem Paranormal 2. A lista de perícias muda de um pro outro,
 // então ela é dado do cenário, não do código. Os nomes seguem as fichas oficiais (que valem sobre
 // o texto do livro, ver VTT_Especificacao_Funcional 13.3).
 
 export type Atributo = 'fisico' | 'mente' | 'emocao'
-export type IdCenario = 'maldicao' | 'contos'
+export type IdCenario = 'maldicao' | 'contos' | 'krampus'
 
 export const ATRIBUTOS: { id: Atributo; nome: string }[] = [
   { id: 'fisico', nome: 'Físico' },
@@ -91,6 +91,35 @@ export const CENARIOS: Record<IdCenario, Cenario> = {
       p('persuasao', 'Persuasão', 'emocao'),
       p('pontaria', 'Pontaria', 'fisico'),
       p('sobrevivencia', 'Sobrevivência', 'mente'),
+      p('vigor', 'Vigor', 'fisico'),
+    ],
+  },
+  // Playtest Gamma (Arquivos Secretos 12): Persuasão e Pesquisar viraram Carisma e Inspecionar.
+  krampus: {
+    id: 'krampus',
+    nome: 'A Noite de Krampus',
+    atos: [],
+    rotuloDaVocacao: 'Vocação',
+    pericias: [
+      p('acrobacia', 'Acrobacia', 'fisico'),
+      p('aptidao', 'Aptidão', 'mente', ['Artes', 'Atualidades', 'Burocracia', 'Exatas', 'Humanas', 'Tática']),
+      p('atletismo', 'Atletismo', 'fisico'),
+      p('carisma', 'Carisma', 'emocao'),
+      p('crime', 'Crime', 'fisico'),
+      p('disciplina', 'Disciplina', 'emocao'),
+      p('enganacao', 'Enganação', 'emocao'),
+      p('furtividade', 'Furtividade', 'fisico'),
+      p('inspecionar', 'Inspecionar', 'mente'),
+      p('intimidar', 'Intimidar', 'emocao'),
+      p('intuicao', 'Intuição', 'emocao'),
+      p('luta', 'Luta', 'fisico'),
+      p('maquinas', 'Máquinas', 'mente'),
+      p('medicina', 'Medicina', 'mente'),
+      p('ocultismo', 'Ocultismo', 'mente'),
+      p('percepcao', 'Percepção', 'mente'),
+      p('pontaria', 'Pontaria', 'fisico'),
+      p('sobrevivencia', 'Sobrevivência', 'mente'),
+      p('tecnologia', 'Tecnologia', 'mente'),
       p('vigor', 'Vigor', 'fisico'),
     ],
   },

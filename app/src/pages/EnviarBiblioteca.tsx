@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { supabase } from '../lib/supabase'
 import { conferirPacote, emLotes, type Pacote } from '../lib/pacoteBiblioteca'
+import { esquecerConteudoOP2 } from '../lib/conteudoOP2'
 import { esquecerBiblioteca } from './Mesa/bibliotecaExtra'
 
 // Colocar um pacote pronto na Biblioteca da mesa (só a administradora). A pasta tem um pacote.json
@@ -46,11 +47,15 @@ export default function EnviarBiblioteca() {
     const { error } = linhas.length ? await supabase.from('biblioteca_itens').upsert(linhas) : { error: null }
     const fichas = pacote.fichas ?? []
     const nasFichas = !error && fichas.length ? (await supabase.rpc('importar_fichas', { fichas })).error : null
+    const op2 = pacote.op2 ?? []
+    const noOP2 = !error && !nasFichas && op2.length ? (await supabase.rpc('importar_op2', { itens: op2 })).error : null
     esquecerBiblioteca()
+    esquecerConteudoOP2()
     setEstado(null)
     if (error) setAviso(`Os arquivos subiram, mas a lista não: ${error.message}`)
     else if (nasFichas) setAviso(`As fichas não entraram: ${nasFichas.message}`)
-    else setAviso(`Pronto! ${[linhas.length && `${linhas.length} itens na biblioteca da mesa`, fichas.length && `${fichas.length} fichas no bestiário`].filter(Boolean).join(' e ')}.`)
+    else if (noOP2) setAviso(`O conteúdo do Ordem 2 não entrou: ${noOP2.message}`)
+    else setAviso(`Pronto! ${[linhas.length && `${linhas.length} itens na biblioteca da mesa`, fichas.length && `${fichas.length} fichas no bestiário`, op2.length && (op2.some((x) => x.tipo === 'mesa') ? 'as regras do Ordem 2 e a mesa pronta (monte em Criar Campanha)' : 'as regras do Ordem 2')].filter(Boolean).join(' e ')}.`)
   }
 
   return (

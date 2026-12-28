@@ -11,7 +11,7 @@ import type { FichaOP2 } from '../../sistemas/op2/ficha'
 
 const CARDS = import.meta.glob('../../assets/op2/fichas/*.png', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 const cardDe = (arquivo: string) => CARDS[`../../assets/op2/fichas/${arquivo}`]
-const GRAUS = ['Neutro', 'Afinidade', 'Vínculo', 'Devoção']
+const GRAUS_DO_CENARIO = { maldicao: ['Neutro', 'Afinidade', 'Vínculo', 'Devoção'], contos: ['Neutro', 'Afinidade', 'Vínculo', 'Devoção'], krampus: ['Neutro', 'Respeito', 'Amizade', 'Grande Afeição'] }
 
 export type RelacaoNaFicha = Relacao & { foto?: string | null }
 
@@ -29,6 +29,7 @@ function Foto({ foto, nome }: { foto: string | null | undefined; nome: string })
 
 export default function AbaRelacoes({ op2, mudar }: { op2: FichaOP2; mudar: (fn: (f: FichaOP2) => FichaOP2) => void }) {
   const { session } = useAuth()
+  const GRAUS = GRAUS_DO_CENARIO[op2.cenario]
   const [escolhendoFoto, setEscolhendoFoto] = useState<number | null>(null)
   const arquivo = useRef<HTMLInputElement>(null)
   const relacoes = op2.relacoes as RelacaoNaFicha[]
@@ -48,6 +49,21 @@ export default function AbaRelacoes({ op2, mudar }: { op2: FichaOP2; mudar: (fn:
 
   return (
     <div className="op2-rel">
+      <section className="op2-historia">
+        <h1 className="op2-inv-titulo">História</h1>
+        {op2.resumo && <p className="op2-historia-resumo">{op2.resumo}</p>}
+        <div className="op2-historia-campos">
+          <label className="op2-campo op2-historia-idade">Idade<input value={op2.idade ?? ''} onChange={(e) => mudar((f) => ({ ...f, idade: e.target.value }))} /></label>
+          <label className="op2-campo">Ocupação<input value={op2.ocupacao ?? ''} onChange={(e) => mudar((f) => ({ ...f, ocupacao: e.target.value }))} /></label>
+        </div>
+        <label className="op2-campo">Histórico<textarea rows={8} value={op2.historico ?? ''} onChange={(e) => mudar((f) => ({ ...f, historico: e.target.value }))} /></label>
+        {op2.cenario === 'krampus' && (
+          <label className="op2-campo">Pecado
+            <small>Algo ruim que seu personagem fez no passado e que ainda pesa. Só quem tem 3 pontos de relação com ele sabe.</small>
+            <textarea rows={3} value={op2.pecado ?? ''} onChange={(e) => mudar((f) => ({ ...f, pecado: e.target.value }))} />
+          </label>
+        )}
+      </section>
       <h1 className="op2-inv-titulo">Relações</h1>
       <button type="button" className="op2-inv-botao op2-rel-adicionar" onClick={() => mudar((f) => ({ ...f, relacoes: [...f.relacoes, { nome: '', grau: 0, rotulo: '', texto: '' }] }))}>
         Adicionar novo personagem
@@ -85,6 +101,7 @@ export default function AbaRelacoes({ op2, mudar }: { op2: FichaOP2; mudar: (fn:
                 />
               ))}
             </div>
+            {op2.cenario === 'krampus' && <textarea className="op2-rel-texto" rows={4} value={r.texto} placeholder={GRAUS[r.grau]} aria-label={`Relação com ${r.nome}`} onChange={(e) => mudarRel(n, { texto: e.target.value })} />}
             <button type="button" className="op2-rel-tirar" aria-label="Tirar relação" onClick={() => window.confirm(`Tirar ${r.nome || 'esta relação'}?`) && mudar((f) => ({ ...f, relacoes: f.relacoes.filter((_, i) => i !== n) }))}>✕</button>
           </div>
         ))}

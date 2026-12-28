@@ -208,7 +208,7 @@ export default function EditorAmeaca({ userId, inicial, onSalvo, onEnviarImagem,
           </div>
 
           <div className="ficha-ameaca-atributos">
-            {ATRIBUTOS.map((k) => (
+            {Object.keys('fisico' in c.atributos ? { fisico: 0, mente: 0, emocao: 0 } : Object.fromEntries(ATRIBUTOS.map((a) => [a, 0]))).map((k) => (
               <label key={k} className="ficha-ameaca-atributo">
                 <span>{k.toUpperCase()}</span>
                 <input

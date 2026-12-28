@@ -3,6 +3,8 @@ import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faAnglesLeft, faAnglesRight, faBolt, faChevronLeft, faChevronRight, faComment, faDiceD20, faCheck, faPenToSquare, faPlus, faSkull, faXmark } from '@fortawesome/free-solid-svg-icons'
 import { supabase } from '../../lib/supabase'
 import { lerPericias, lerTeste, rolarDano, rolarTeste } from './combate'
+import { ATRIBUTOS_DA_AMEACA_OP2, dadosDoTexto, danoDaAmeaca, danoPelaRA, detalheDosDados, ehAmeacaOP2, partesDoDano, periciasOP2, rolarDadosOP2 } from '../../sistemas/op2/ameaca'
+import type { Dado } from '../../sistemas/op2/dados'
 import type { Rolagem } from './chat'
 import { ataqueDaCriatura, textoDosAlvos, type Alvo, type AtaqueDaAcao } from './mira'
 import CondicoesDaAmeaca from './CondicoesDaAmeaca'
@@ -197,8 +199,40 @@ export default function FichaAmeaca({ criaturaId, pvAtual, pvMax, resistenciasAj
     }, autor)
   }
 
+  // ---- Ordem 2: teste em dados ("d8+d10"), dano pela rolagem alta, sem d20 ----
+  const op2 = ehAmeacaOP2(c.atributos)
+  function rolarOP2(rotulo: string, dados: Dado[], a?: Acao) {
+    if (!podeRolar || !onRolar || !dados.length) return
+    const ataque = a?.dano ? danoPelaRA(a.dano) : null
+    const r = rolarDadosOP2(dados)
+    const dano = ataque && a ? danoDaAmeaca(r, a.dano) : null
+    const critico = r.sucessoCritico ? 'Sucesso crítico' : r.falhaCritica ? 'Falha crítica' : ''
+    onRolar({
+      label: `${rotulo} (${nome ?? c!.name})`, total: r.total, bonus: 0, detail: detalheDosDados(r),
+      dice: r.dados.map((d) => ({ sides: d.lados, value: d.valor, discarded: !d.somado })),
+      nota: [
+        `RA ${r.ra} · RB ${r.rb}`, critico,
+        dano && !r.falhaCritica ? `Dano se acertar: ${dano.total} de ${dano.tipo}` : '',
+        ataque && alvos.length ? `Alvo: ${textoDosAlvos(alvos)}` : '',
+      ].filter(Boolean).join(' · '),
+      ...(ataque && a
+        ? { efeito: { tipo: 'arma' as const, nome: a.nome, dano: ataque.tipo.split(' ')[0], errou: r.falhaCritica || r.total < 7, critico: r.sucessoCritico, alvos } }
+        : a && c!.descritores?.length ? { efeito: { tipo: 'ritual' as const, nome: a.nome, elemento: c!.descritores[0], alvos } } : {}),
+    }, autor)
+  }
+  function rolarDanoOP2(a: Acao) {
+    if (!podeRolar || !onRolar) return
+    const partes = partesDoDano(a.dano).map((p) => ({ ...p, valores: p.dados.map((l) => 1 + Math.floor(Math.random() * l)) }))
+    if (!partes.length) return
+    onRolar({
+      label: `Dano: ${a.nome} (${nome ?? c!.name})`, bonus: 0, dice: null, total: partes.reduce((s, p) => s + p.valores.reduce((x, v) => x + v, 0), 0),
+      detail: partes.map((p) => `${p.formula} (${p.valores.join(' + ')}) ${p.tipo}`).join(' + '),
+    }, autor)
+  }
+
   // Ação com teste e dano, com alvo marcado: manda "[Ameaça] está atacando [Alvo]" pro chat.
   function testarAcao(a: Acao) {
+    if (op2) return rolarOP2(danoPelaRA(a.dano) ? `Ataque: ${a.nome}` : a.nome, dadosDoTexto(a.teste), a)
     const ataque = alvos.length && a.dano && onAtacar ? ataqueDaCriatura(a.nome, a.teste ?? '', a.dano) : null
     if (ataque && podeRolar) {
       const { teste, motivos } = comCondicoes(ataque, { atributo: null, ataque: ataque.corpo === false ? 'distancia' : 'corpo' })
@@ -252,7 +286,7 @@ export default function FichaAmeaca({ criaturaId, pvAtual, pvMax, resistenciasAj
         <div className="ficha-ameaca-foto">{c.image_url ? <img src={c.image_url} alt="" /> : <FontAwesomeIcon icon={faSkull} />}</div>
         <div>
           <h3>{nome ?? c.name}</h3>
-          <p>VD: {c.vd ?? '—'}</p>
+          {!op2 && <p>VD: {c.vd ?? '—'}</p>}
           <p>{[c.tipo_criatura, c.tamanho].filter(Boolean).join(' - ')}</p>
         </div>
         {onTransformar && (
@@ -319,7 +353,11 @@ export default function FichaAmeaca({ criaturaId, pvAtual, pvMax, resistenciasAj
           <>
             {c.atributos && (
               <div className="ficha-ameaca-atributos">
-                {ATRIBUTOS.map((k) => (
+                {op2 ? ATRIBUTOS_DA_AMEACA_OP2.map((k) => (
+                  <button key={k.id} type="button" className="ficha-ameaca-atributo" disabled={!podeRolar} title={podeRolar ? `Rolar ${k.rotulo}` : undefined} onClick={() => rolarOP2(`Teste de ${k.rotulo}`, dadosDoTexto(`d${c.atributos![k.id]}`))}>
+                    <span>{k.rotulo.toUpperCase()}</span><strong>d{c.atributos![k.id]}</strong>
+                  </button>
+                )) : ATRIBUTOS.map((k) => (
                   <button
                     key={k}
                     type="button"
@@ -334,7 +372,7 @@ export default function FichaAmeaca({ criaturaId, pvAtual, pvMax, resistenciasAj
               </div>
             )}
             <dl className="ficha-ameaca-lista">
-              {c.defesa !== null && (() => {
+              {c.defesa !== null && !op2 && (() => {
                 const d = defesaDeCondicoes(condicoes, proprias)
                 return <><dt>Defesa</dt><dd title={d.motivos.join(', ') || undefined}>{c.defesa + d.valor}{d.valor ? <small className="ficha-ameaca-motivo"> ({c.defesa} {d.motivos.join(', ')})</small> : null}{podeAjustar && <AjusteDoMestre valor={ajuste({ tipo: 'defesa' })} rotulo="Defesa" onMudar={(v) => ajustar({ tipo: 'defesa' }, v)} />}</dd></>
               })()}
@@ -342,12 +380,12 @@ export default function FichaAmeaca({ criaturaId, pvAtual, pvMax, resistenciasAj
             </dl>
             <h4 className="ficha-ameaca-titulo">Perícias</h4>
             <ul className="ficha-ameaca-pericias">
-              {[...testes.filter(([, t]) => t), ...lerPericias(c.pericias).map((p) => [p.nome, p.teste] as [string, string])].map(([n, t]) => (
+              {[...testes.filter(([, t]) => t), ...(op2 ? periciasOP2(c.pericias) : lerPericias(c.pericias)).map((p) => [p.nome, p.teste] as [string, string])].map(([n, t]) => (
                 <li key={n}>
                   <span>{n.toUpperCase()}</span>
                   <strong>{t}{(() => { const v = ajuste({ tipo: 'pericia', nome: n }); return v ? <em className="ameaca-ajuste-valor" title="Ajuste do mestre">{comSinal(v)}</em> : null })()}</strong>
-                  {podeAjustar && <AjusteDoMestre valor={ajuste({ tipo: 'pericia', nome: n })} rotulo={n} onMudar={(v) => ajustar({ tipo: 'pericia', nome: n }, v)} />}
-                  {dado(() => rolarPericia(n, t ?? '', contextoDaPericia(n)), `Rolar ${n}`)}
+                  {podeAjustar && !op2 && <AjusteDoMestre valor={ajuste({ tipo: 'pericia', nome: n })} rotulo={n} onMudar={(v) => ajustar({ tipo: 'pericia', nome: n }, v)} />}
+                  {dado(() => (op2 ? rolarOP2(`Teste de ${n}`, dadosDoTexto(t)) : rolarPericia(n, t ?? '', contextoDaPericia(n))), `Rolar ${n}`)}
                 </li>
               ))}
             </ul>
@@ -400,7 +438,7 @@ export default function FichaAmeaca({ criaturaId, pvAtual, pvMax, resistenciasAj
                 {c.presenca_dano && rolarDano(c.presenca_dano) !== null && dado(() => rolarDanoTexto('Presença Perturbadora', c.presenca_dano!), 'Rolar dano da Presença Perturbadora')}
               </p>
             )}
-            {podeRolar && onAtacar && alvos.length > 0 && (
+            {podeRolar && onAtacar && !op2 && alvos.length > 0 && (
               <p className="ficha-mira-aviso">Mirando: <strong>{textoDosAlvos(alvos)}</strong>. O teste das ações com dano vai pro chat como ataque.</p>
             )}
             <nav className="ficha-ameaca-subabas">
@@ -414,7 +452,7 @@ export default function FichaAmeaca({ criaturaId, pvAtual, pvMax, resistenciasAj
                   <p className="ficha-ameaca-linha"><strong>Teste:</strong> {a.teste} {dado(() => testarAcao(a), alvos.length && a.dano && onAtacar ? `Atacar ${textoDosAlvos(alvos)} com ${a.nome}` : `Rolar teste de ${a.nome}`)}</p>
                 )}
                 {a.dano && (
-                  <p className="ficha-ameaca-linha"><strong>Dano:</strong> {a.dano} {rolarDano(a.dano) !== null && dado(() => rolarDanoDaAcao(a), `Rolar dano de ${a.nome}`)}</p>
+                  <p className="ficha-ameaca-linha"><strong>Dano:</strong> {a.dano} {(op2 ? partesDoDano(a.dano).length > 0 : rolarDano(a.dano) !== null) && dado(() => (op2 ? rolarDanoOP2(a) : rolarDanoDaAcao(a)), `Rolar dano de ${a.nome}`)}</p>
                 )}
                 {a.descricao && <p className="ficha-ameaca-texto">{a.descricao}</p>}
                 {podeRolar && onMostrar && (

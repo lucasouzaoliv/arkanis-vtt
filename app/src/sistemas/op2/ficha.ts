@@ -1,4 +1,5 @@
 import { DADO_BASE_DO_ATRIBUTO, periciasVazias, type Atributo, type IdCenario, type LinhaDePericia } from './cenarios'
+import type { ArmaOP2 } from './arsenal'
 import type { Dado } from './dados'
 import { periciasDaFichaPronta, type FichaPronta, type Perfil, type Relacao } from './fichasProntas'
 import { habilidadeDoCatalogo } from './habilidades'
@@ -15,7 +16,24 @@ export type HabilidadeNaFicha = {
   contador?: { tipo: 'espacos' | 'marcadores'; maximo: number; valor: number }
 }
 
-export type EquipamentoNaFicha = { id: string; nome: string; descricao: string; usos?: { maximo: number; gastos: number } | null }
+export type EquipamentoNaFicha = {
+  id: string
+  nome: string
+  descricao: string
+  usos?: { maximo: number; gastos: number } | null
+  // Item do arsenal (28/12): o que a ficha precisa pra atacar, contar a carga e usar.
+  espacos?: number
+  arma?: ArmaOP2
+  // Projéteis que ainda estão na arma.
+  municao?: number
+  armadura?: number
+  vestir?: boolean
+  vestido?: boolean
+  // Espaços a mais que a mochila dá enquanto vestida.
+  carga?: number
+  consumivel?: boolean
+  cura?: { recurso: 'pv' | 'pd'; dados: string }
+}
 
 export type FichaOP2 = {
   versao: 1
@@ -41,6 +59,12 @@ export type FichaOP2 = {
   // DT do controle acima das barras de PV e PD (começa em 7).
   dtPv?: number
   dtPd?: number
+  // História (playtest Gamma): idade, resumo, histórico e o pecado que o jogador cria.
+  idade?: string
+  resumo?: string
+  historico?: string
+  pecado?: string
+  ocupacao?: string
 }
 
 export type Modificadores = {

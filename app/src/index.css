@@ -19974,3 +19974,87 @@ button.resumo-miniatura:hover { border-color: var(--mesa-creme); color: var(--me
   .filme *, .filme-grao, .mesa-objeto.transformando > img, .token-transformacao::before, .token-transformacao::after { animation-duration: 0.01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
   .filme-historia .filme-imagem img { animation: none; }
 }
+
+/* ===== Ordem Paranormal 2: Regras, arsenal, ataque, história e mesa pronta (28/12/2026) ===== */
+.op2-folha-cor { --tema: #c0381f; --tema-claro: color-mix(in srgb, var(--tema) 55%, #fff); }
+.op2-folha-cor.op2-tema-analista { --tema: #3a6fb8; }
+.op2-folha-cor.op2-tema-vigilante { --tema: #4c8a2c; }
+.op2-texto h4 { margin: 12px 0 4px; font-family: 'Girassol', serif; font-size: 19px; font-weight: 400; color: #fff; }
+.op2-tabela { margin: 8px 0; overflow-x: auto; }
+.op2-tabela table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.op2-tabela th, .op2-tabela td { padding: 5px 8px; border: 1px solid rgba(255, 255, 255, 0.16); text-align: left; vertical-align: top; }
+.op2-tabela th { background: color-mix(in srgb, var(--tema) 55%, #000); color: #fff; font-weight: 700; }
+.op2-tabela tr:nth-child(even) td { background: rgba(255, 255, 255, 0.04); }
+.op2-regras { max-width: 860px; margin: 0 auto; padding: 18px 16px 0; }
+.op2-regras-busca { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border: 1.5px solid var(--tema); background: rgba(10, 10, 14, 0.94); }
+.op2-regras-busca:focus-within { border-color: var(--tema-claro); }
+.op2-regras-busca input { flex: 1; min-width: 0; padding: 4px 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; color: #fff; font: inherit; font-size: 18px; }
+.op2-regras-busca input:focus { outline: none; }
+.op2-regras-busca span { font-size: 22px; opacity: 0.7; }
+.op2-regras-exemplos { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+.op2-regras-exemplos button, .op2-arsenal-tipos button, .op2-passo-opcoes button { padding: 5px 11px; border: 1px solid rgba(255, 255, 255, 0.32); border-radius: 0; background: rgba(12, 12, 16, 0.85); color: #e9e9e9; font: inherit; font-size: 14px; cursor: pointer; }
+.op2-regras-exemplos button:hover, .op2-arsenal-tipos button:hover, .op2-passo-opcoes button:hover { border-color: #fff; }
+.op2-regras-aviso { margin: 24px 0; text-align: center; opacity: 0.85; }
+.op2-regras-achados { margin-top: 18px; }
+.op2-regra { margin: 0 0 14px; padding: 12px 16px 14px; border: 1px solid rgba(255, 255, 255, 0.16); border-left: 4px solid var(--tema); background: rgba(14, 14, 18, 0.94); }
+.op2-regra header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 14px; }
+.op2-regra h3 { margin: 0; font-family: 'Girassol', serif; font-size: 23px; font-weight: 400; }
+.op2-regra header span { font-size: 13px; opacity: 0.7; }
+.op2-regra .op2-texto { font-size: 15px; }
+.op2-regra > .op2-inv-botao { margin-top: 8px; }
+.op2-regras-voltar { display: block; margin: 16px 0 12px; }
+.op2-regras-grupos { margin-top: 20px; }
+.op2-regras-grupo { border-bottom: 1px solid rgba(255, 255, 255, 0.16); background: rgba(14, 14, 18, 0.86); }
+.op2-regras-grupo-nome { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 11px 14px; border: 0; background: none; color: #fff; font-family: 'Girassol', serif; font-size: 20px; text-align: left; cursor: pointer; }
+.op2-regras-grupo-nome:hover, .op2-regras-grupo-nome[aria-expanded='true'] { background: color-mix(in srgb, var(--tema) 40%, transparent); }
+.op2-regras-grupo-nome small { font-size: 14px; opacity: 0.65; }
+.op2-regras-grupo ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 2px 14px; margin: 0; padding: 8px 14px 12px; list-style: none; }
+.op2-regras-grupo li button { width: 100%; padding: 5px 0; border: 0; background: none; color: #dcdcdc; font: inherit; font-size: 15px; text-align: left; cursor: pointer; }
+.op2-regras-grupo li button:hover { color: #fff; text-decoration: underline; }
+.op2-arma-linha { margin: 7px 0 0; font-size: 13px; opacity: 0.85; }
+.op2-arma-acoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.op2-arma-acoes button { padding: 4px 11px; border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 0; background: rgba(28, 28, 34, 0.95); color: #fff; font: inherit; font-size: 14px; cursor: pointer; }
+.op2-arma-acoes button.principal { border-color: var(--tema); background: var(--tema); font-weight: 700; }
+.op2-arma-acoes button:hover:not(:disabled) { border-color: #fff; }
+.op2-arma-acoes button:disabled { opacity: 0.4; cursor: default; }
+.op2-vestido { margin-left: auto; font-size: 12px; opacity: 0.75; }
+.op2-carga { margin: 10px 0; font-size: 14px; }
+.op2-carga-lento { color: #ffcf6b; }
+.op2-carga-demais { color: #ff8674; }
+.op2-arsenal-tipos { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.op2-arsenal-tipos button.ativa, .op2-passo-opcoes button.ativa { border-color: #fff; background: var(--tema, #3a6fb8); color: #fff; }
+.op2-arsenal-preco { margin-left: auto; font-size: 12px; opacity: 0.7; white-space: nowrap; }
+.op2-resultado { max-height: calc(100vh - 44px); overflow-y: auto; }
+.op2-resultado-ataque { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.2); }
+.op2-resultado-ataque p { margin: 0 0 4px; }
+.op2-resultado-ataque .acertou { font-weight: 700; color: #a8d98c; }
+.op2-resultado-ataque .errou { font-weight: 700; color: #ff8674; }
+.op2-resultado-ataque .op2-arma-acoes { justify-content: center; }
+.op2-resultado-dano strong { font-family: 'Girassol', serif; font-size: 28px; font-weight: 400; }
+.op2-historia { max-width: 760px; margin-bottom: 34px; }
+.op2-historia .op2-campo { margin-bottom: 14px; }
+.op2-historia .op2-campo small { font-weight: 400; opacity: 0.75; }
+.op2-historia .op2-campo input, .op2-historia .op2-campo textarea { background: rgba(14, 14, 18, 0.92); line-height: 1.45; }
+.op2-historia-resumo { margin: 0 0 14px; line-height: 1.45; }
+.op2-historia-campos { display: flex; gap: 14px; }
+.op2-historia-idade { flex: 0 0 110px; }
+.op2-rel-texto { width: 100%; margin-top: 8px; padding: 6px 8px; border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 0; background: rgba(10, 10, 14, 0.8); color: #fff; font: inherit; font-size: 13px; line-height: 1.35; resize: vertical; }
+.op2-janela-cenarios { flex-wrap: wrap; }
+.op2-janela-cenario-krampus { border-color: #7d6a35; }
+.op2-janela-cenario-krampus.ativa { background: #5b4a1d; }
+.op2-passo { margin: 0 0 8px; }
+.op2-passo h3 { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 16px 0 8px; font-family: 'Girassol', serif; font-size: 22px; font-weight: 400; }
+.op2-passo-opcoes { display: flex; flex-wrap: wrap; gap: 6px; }
+.op2-criacao-rapida .op2-texto { padding: 10px 12px; border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(12, 12, 16, 0.86); }
+.op2-criacao-fim { display: flex; align-items: flex-end; gap: 14px; margin-top: 20px; }
+.op2-botao-adicionar:disabled { opacity: 0.4; cursor: default; }
+.op2-ficha-gamma { display: grid; grid-template-columns: 41% 1fr; width: 100%; aspect-ratio: 605 / 242; border: 1.5px solid var(--cor); background: #111114; color: #fff; font: inherit; text-align: left; overflow: hidden; }
+.op2-ficha-rosto { background-size: auto 100%; background-position: left center; }
+.op2-ficha-texto { display: flex; flex-direction: column; justify-content: center; gap: 4px; padding: 0 12px; text-transform: uppercase; font-size: 13px; }
+.op2-ficha-texto b { padding: 1px 6px; background: var(--cor); }
+.op2-ficha-texto strong { font-family: 'Girassol', serif; font-size: 30px; font-weight: 400; line-height: 1; color: color-mix(in srgb, var(--cor) 65%, #fff); }
+.mesa-pronta { padding: 22px 24px; border: 1px solid rgba(255, 255, 255, 0.2); background-size: cover; background-position: center; color: #f2f2f2; }
+.mesa-pronta h3 { margin: 0 0 6px; font-size: 24px; }
+.mesa-pronta p { max-width: 520px; margin: 0 0 14px; line-height: 1.45; }
+@media (max-width: 560px) { .op2-historia-campos, .op2-criacao-fim { flex-direction: column; align-items: stretch; } .op2-historia-idade { flex: none; } }
+.op2-cenario-krampus .op2-rel-cartao { width: 250px; }

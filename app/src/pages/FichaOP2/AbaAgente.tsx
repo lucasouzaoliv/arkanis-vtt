@@ -6,10 +6,14 @@ import { nomeSeguro } from '../../lib/nomeDeArquivo'
 import { recortarImagem } from '../../components/RecortarImagem'
 import StatBar from '../CharacterSheet/StatBar'
 import DadoIcone from './DadoIcone'
-import Habilidades from './Habilidades'
+import Habilidades, { type ModoDeAtaque } from './Habilidades'
 import { ATRIBUTOS, CENARIOS, DADO_BASE_DO_ATRIBUTO, chaveDaLinha, nomeDaLinha, type Atributo, type LinhaDePericia } from '../../sistemas/op2/cenarios'
+import { atacar, dadoDaRajada, NOME_DO_DANO, type ArmaOP2, type ResultadoDoAtaque } from '../../sistemas/op2/arsenal'
+import { idDoCard } from '../../sistemas/op2/criacao'
+import { rollDiceFormula } from '../../lib/rules'
+import { useAlvosDaMesa } from '../../lib/miraDaMesa'
 import { PASSOS, passo, passosAte, rolarTeste, type Dado, type ResultadoDoTeste } from '../../sistemas/op2/dados'
-import { MODIFICADORES_PADRAO, type Modificadores } from '../../sistemas/op2/ficha'
+import { MODIFICADORES_PADRAO, type EquipamentoNaFicha, type Modificadores } from '../../sistemas/op2/ficha'
 import { FICHAS_PRONTAS, type Perfil } from '../../sistemas/op2/fichasProntas'
 import type { useFichaOP2, PersonagemOP2 } from './useFichaOP2'
 import pvEmpty from '../../assets/pv-empty.svg'
@@ -105,7 +109,27 @@ function CampoEditavel({ valor, rotulo, numero, onSalvar, children }: { valor: s
   )
 }
 
-function ResultadoDaRolagem({ titulo, r, onFechar }: { titulo: string; r: ResultadoDoTeste; onFechar: () => void }) {
+// Ataque: o teste, se acertou e o dano. Na rajada, a pessoa decide se arrisca mais um d4.
+type Ataque = { arma: ArmaOP2; r: ResultadoDoAtaque; modo: ModoDeAtaque; dano: number | null; rajada: number[]; aberta: boolean }
+
+function DanoDoAtaque({ a, onMaisUm, onParar }: { a: Ataque; onMaisUm: () => void; onParar: () => void }) {
+  const errou = !a.r.acertou || a.rajada.includes(1)
+  return (
+    <div className="op2-resultado-ataque">
+      <p className={errou ? 'errou' : 'acertou'}>{errou ? 'Errou' : 'Acertou'} <small>DT {a.r.dt}</small></p>
+      {!errou && a.dano !== null && <p className="op2-resultado-dano"><strong>{a.dano}</strong> de {NOME_DO_DANO[a.arma.tipo]} <small>({a.r.detalheDoDano}{a.rajada.map((v) => ` + ${v}`)})</small></p>}
+      {a.rajada.includes(1) && <p><small>Saiu 1 na rajada.</small></p>}
+      {a.aberta && (
+        <div className="op2-arma-acoes">
+          <button type="button" className="principal" onClick={onMaisUm}>Rolar mais um d4</button>
+          <button type="button" onClick={onParar}>Parar aqui</button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function ResultadoDaRolagem({ titulo, r, onFechar, children }: { titulo: string; r: ResultadoDoTeste; onFechar: () => void; children?: React.ReactNode }) {
   return (
     <div className="op2-resultado" role="status">
       <button type="button" className="op2-resultado-fechar" aria-label="Fechar" onClick={onFechar}>✕</button>
@@ -129,6 +153,7 @@ function ResultadoDaRolagem({ titulo, r, onFechar }: { titulo: string; r: Result
         {r.falhaCritica && <strong className="falha"> · Falha crítica</strong>}
         {r.venceuOPavor && <strong> · Venceu o pavor</strong>}
       </p>
+      {children}
     </div>
   )
 }
@@ -140,14 +165,15 @@ export default function AbaAgente({ personagem, ficha }: { personagem: Personage
   const [menuPerfil, setMenuPerfil] = useState(false)
   const [escolhendo, setEscolhendo] = useState<{ tipo: 'pericia'; chave: string } | { tipo: 'bonus'; i: 0 | 1 } | { tipo: 'atributo'; chave: string } | null>(null)
   const [ordem, setOrdem] = useState<'nome' | 'passo'>('nome')
-  const [rolagem, setRolagem] = useState<{ titulo: string; r: ResultadoDoTeste } | null>(null)
+  const [rolagem, setRolagem] = useState<{ titulo: string; r: ResultadoDoTeste; ataque?: Ataque } | null>(null)
+  const alvos = useAlvosDaMesa(personagem.campaign_id)
   const foto = useRef<HTMLInputElement>(null)
 
   const pvMax = cols.max_pv_override ?? 10
   const pv = cols.current_pv ?? pvMax
   const pdMax = op2.pdMaximo
   const pd = cols.current_pd ?? pdMax
-  const pronta = op2.pronta ? FICHAS_PRONTAS.find((f) => f.id === op2.pronta) : undefined
+  const pronta = op2.pronta ? FICHAS_PRONTAS.find((f) => f.id === idDoCard(op2.pronta)) : undefined
   const retrato = cols.avatar_url ?? (pronta ? CARDS[`../../assets/op2/fichas/${pronta.card}`] : null)
 
   const mudarMods = (m: Partial<Modificadores>) => mudar((f) => ({ ...f, modificadores: { ...MODIFICADORES_PADRAO, ...f.modificadores, ...m } }))
@@ -168,6 +194,7 @@ export default function AbaAgente({ personagem, ficha }: { personagem: Personage
   }
 
   function rolar(l: LinhaDePericia) {
+    concluirPendente()
     const bonus = mods.bonus.filter((d): d is Dado => d !== null)
     const r = rolarTeste({
       atributo: dadoDoAtributo(l),
@@ -179,17 +206,97 @@ export default function AbaAgente({ personagem, ficha }: { personagem: Personage
     const titulo = nomeDaLinha(op2.cenario, l)
     setRolagem({ titulo, r })
     if (session) {
-      const detalhe = [
-        ...r.dados.map((d) => `d${d.lados}: ${d.valor}${d.anulado ? ' (anulado)' : ''}`),
-        ...(r.pavor ? [`pavor d${r.pavor.lados}: ${r.pavor.valor}`] : []),
-      ].join(' · ')
       const nota = [`RA ${r.ra} · RB ${r.rb}`, r.sucessoCritico ? 'Sucesso crítico' : '', r.falhaCritica ? 'Falha crítica' : ''].filter(Boolean).join(' · ')
       void recordRoll({
         characterId: personagem.id, userId: session.user.id, campaignId: personagem.campaign_id, characterName: cols.name || 'Agente',
-        label: `Teste de ${titulo}`, total: r.total, detail: detalhe, nota,
-        dice: [...r.dados.map((d) => ({ sides: d.lados, value: d.valor, discarded: d.anulado || !d.somado })), ...(r.pavor ? [{ sides: r.pavor.lados, value: r.pavor.valor, discarded: true }] : [])],
+        label: `Teste de ${titulo}`, total: r.total, nota, ...dadosDoRegistro(r),
       })
     }
+  }
+
+  function dadosDoRegistro(r: ResultadoDoTeste) {
+    return {
+      detail: [
+        ...r.dados.map((d) => `d${d.lados}: ${d.valor}${d.anulado ? ' (anulado)' : ''}`),
+        ...(r.pavor ? [`pavor d${r.pavor.lados}: ${r.pavor.valor}`] : []),
+      ].join(' · '),
+      dice: [...r.dados.map((d) => ({ sides: d.lados, value: d.valor, discarded: d.anulado || !d.somado })), ...(r.pavor ? [{ sides: r.pavor.lados, value: r.pavor.valor, discarded: true }] : [])],
+    }
+  }
+
+  // ---- Ataque com arma da ficha (28/12): vai pro chat já com o dano e solta o efeito na mesa ----
+  function atacarCom(e: EquipamentoNaFicha, arma: ArmaOP2, modo: ModoDeAtaque) {
+    concluirPendente()
+    const pericia = modo.arremesso ? 'pontaria' : arma.pericia
+    const linha = op2.pericias.find((l) => l.pericia === pericia)
+    const r = atacar({ ...arma, pericia }, {
+      atributo: linha ? dadoDoAtributo(linha) : op2.atributos.fisico,
+      pericia: linha ? dadoDaPericia(linha) : 4,
+      bonus: mods.bonus.filter((d): d is Dado => d !== null),
+      pavor: mods.pavorAtivo || mods.pavorComoBonus ? mods.pavor : null,
+      pavorComoBonus: mods.pavorComoBonus,
+      distancia: modo.distancia,
+      rajada: modo.rajada,
+    })
+    if (r.gasta) mudar((f) => ({ ...f, equipamentos: f.equipamentos.map((x) => (x.id === e.id ? { ...x, municao: Math.max(0, (x.municao ?? arma.municao ?? 0) - r.gasta) } : x)) }))
+    const ataque: Ataque = { arma, r, modo, dano: r.dano, rajada: [], aberta: modo.rajada && r.acertou }
+    setRolagem({ titulo: e.nome, r: r.teste, ataque })
+    if (!ataque.aberta) registrarAtaque(e.nome, ataque)
+  }
+
+  function registrarAtaque(nome: string, a: Ataque) {
+    if (!session) return
+    const errou = !a.r.acertou || a.rajada.includes(1)
+    const nota = [
+      `${errou ? 'Errou' : 'Acertou'} (DT ${a.r.dt}${a.modo.distancia === 'longo' ? ', alcance longo' : ''})`,
+      a.r.teste.sucessoCritico ? 'Sucesso crítico' : '', a.r.teste.falhaCritica ? 'Falha crítica' : '',
+      !errou && a.dano !== null ? `Dano: ${a.dano} de ${NOME_DO_DANO[a.arma.tipo]} (${a.r.detalheDoDano}${a.rajada.length ? ` + rajada ${a.rajada.join(' + ')}` : ''})` : '',
+      a.rajada.includes(1) ? 'Saiu 1 na rajada' : '',
+      alvos.length ? `Alvo: ${alvos.map((x) => x.nome).join(', ')}` : '',
+    ].filter(Boolean).join(' · ')
+    void recordRoll({
+      characterId: personagem.id, userId: session.user.id, campaignId: personagem.campaign_id, characterName: cols.name || 'Agente',
+      label: `Ataque: ${nome}${a.modo.rajada ? ' (rajada)' : a.modo.arremesso ? ' (arremesso)' : ''}`, total: a.r.teste.total, nota, ...dadosDoRegistro(a.r.teste),
+      efeito: { tipo: 'arma', nome, dano: a.arma.semDano ? null : NOME_DO_DANO[a.arma.tipo], errou, critico: a.r.teste.sucessoCritico, alvos },
+    })
+  }
+
+  // Rajada em aberto: continua, para, ou fecha sozinha quando a pessoa faz outra coisa.
+  function concluirPendente() {
+    if (rolagem?.ataque?.aberta) registrarAtaque(rolagem.titulo, rolagem.ataque)
+  }
+  function continuarRajada(maisUm: boolean) {
+    const a = rolagem?.ataque
+    if (!rolagem || !a?.aberta) return
+    let novo: Ataque = { ...a, aberta: false }
+    if (maisUm) {
+      const d = dadoDaRajada(a.dano ?? 0)
+      novo = { ...a, dano: d.dano, rajada: [...a.rajada, d.valor], aberta: d.dano !== null }
+    }
+    setRolagem({ ...rolagem, ataque: novo })
+    if (!novo.aberta) registrarAtaque(rolagem.titulo, novo)
+  }
+
+  // Usar um item: cura rola e entra na barra; o resto conta o uso e aparece no chat.
+  function usar(e: EquipamentoNaFicha) {
+    const rolado = e.cura ? rollDiceFormula(e.cura.dados) : null
+    if (rolado && e.cura?.recurso === 'pv') mudarColunas({ current_pv: Math.min(pvMax, pv + rolado.total) })
+    if (rolado && e.cura?.recurso === 'pd') mudarColunas({ current_pd: Math.min(pdMax, pd + rolado.total) })
+    mudar((f) => ({
+      ...f,
+      equipamentos: f.equipamentos.flatMap((x) => {
+        if (x.id !== e.id) return [x]
+        const gastos = (x.usos?.gastos ?? 0) + 1
+        return x.consumivel && gastos >= (x.usos?.maximo ?? 1) ? [] : [{ ...x, usos: x.usos ? { ...x.usos, gastos } : x.usos }]
+      }),
+    }))
+    if (!session) return
+    void recordRoll({
+      characterId: personagem.id, userId: session.user.id, campaignId: personagem.campaign_id, characterName: cols.name || 'Agente',
+      label: `Usou ${e.nome}`, total: rolado?.total ?? 0, detail: rolado ? rolado.rolls.join(' + ') : '', semRolagem: !rolado,
+      nota: rolado ? `Recuperou ${rolado.total} ${e.cura!.recurso.toUpperCase()}` : e.usos ? `${Math.max(0, e.usos.maximo - e.usos.gastos - 1)} de ${e.usos.maximo} usos restantes` : null,
+      efeito: { tipo: 'item', nome: e.nome, alvos },
+    })
   }
 
   const linhas = [...op2.pericias].sort((a, b) =>
@@ -371,10 +478,14 @@ export default function AbaAgente({ personagem, ficha }: { personagem: Personage
 
       {/* ---- Coluna direita: habilidades e equipamentos ---- */}
       <section className="op2-col-dir">
-        <Habilidades op2={op2} mudar={mudar} />
+        <Habilidades op2={op2} mudar={mudar} onAtacar={atacarCom} onUsar={usar} />
       </section>
 
-      {rolagem && <ResultadoDaRolagem titulo={rolagem.titulo} r={rolagem.r} onFechar={() => setRolagem(null)} />}
+      {rolagem && (
+        <ResultadoDaRolagem titulo={rolagem.titulo} r={rolagem.r} onFechar={() => { concluirPendente(); setRolagem(null) }}>
+          {rolagem.ataque && <DanoDoAtaque a={rolagem.ataque} onMaisUm={() => continuarRajada(true)} onParar={() => continuarRajada(false)} />}
+        </ResultadoDaRolagem>
+      )}
     </div>
   )
 }
