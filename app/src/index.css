@@ -11511,6 +11511,11 @@ textarea.inter-input {
   left: calc(100% + 8px);
 }
 
+/* As categorias ficam na 1ª coluna: o nome abre depois da 2ª (32px + 8px), sem ficar atrás dos botões dela. */
+.mesa-controles .mesa-coluna:first-child .mesa-icone-rotulo {
+  left: calc(100% + 48px);
+}
+
 .mesa-icone:hover .mesa-icone-rotulo,
 .mesa-icone:focus-visible .mesa-icone-rotulo {
   opacity: 1;
