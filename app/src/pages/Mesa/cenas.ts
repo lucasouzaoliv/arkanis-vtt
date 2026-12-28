@@ -41,6 +41,8 @@ export type Cena = {
   nevoa: boolean
   nevoa_auto: boolean
   nevoa_alcance: number
+  // Abertura da visão, em graus: a pessoa só vê pra frente (360 = em volta toda).
+  nevoa_abertura: number
   // Imagem pequena do fundo, pro painel de Cenas.
   miniatura_url: string | null
   created_at: string
@@ -82,7 +84,7 @@ export function rgbDe(hex: string | null | undefined): string | null {
 export const CAMPOS_EDITAVEIS = [
   'name', 'folder_id', 'show_in_nav', 'visibility', 'visible_to', 'background_url', 'background_color',
   'grid_type', 'grid_size', 'grid_colunas', 'grid_linhas', 'grid_distance', 'grid_units', 'grid_style', 'grid_thickness', 'grid_color', 'grid_opacity',
-  'darkness', 'weather', 'weather_cor', 'filtro_cor', 'filtro_intensidade', 'luminosity', 'saturation', 'shadows', 'nevoa', 'nevoa_auto', 'nevoa_alcance',
+  'darkness', 'weather', 'weather_cor', 'filtro_cor', 'filtro_intensidade', 'luminosity', 'saturation', 'shadows', 'nevoa', 'nevoa_auto', 'nevoa_alcance', 'nevoa_abertura',
 ] as const
 
 export type CamposCena = Pick<Cena, (typeof CAMPOS_EDITAVEIS)[number]>

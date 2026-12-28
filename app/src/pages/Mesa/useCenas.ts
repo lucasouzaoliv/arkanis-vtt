@@ -4,7 +4,7 @@ import { subirArquivo } from '../../lib/arquivos'
 import { copiaDaCena, type Cena, type CamposCena, type Pasta } from './cenas'
 
 const CAMPOS_CENA =
-  'id, campaign_id, folder_id, name, sort, show_in_nav, visibility, visible_to, background_url, background_color, grid_type, grid_size, grid_colunas, grid_linhas, grid_distance, grid_units, grid_style, grid_thickness, grid_color, grid_opacity, darkness, weather, weather_cor, filtro_cor, filtro_intensidade, luminosity, saturation, shadows, nevoa, nevoa_auto, nevoa_alcance, miniatura_url, created_at'
+  'id, campaign_id, folder_id, name, sort, show_in_nav, visibility, visible_to, background_url, background_color, grid_type, grid_size, grid_colunas, grid_linhas, grid_distance, grid_units, grid_style, grid_thickness, grid_color, grid_opacity, darkness, weather, weather_cor, filtro_cor, filtro_intensidade, luminosity, saturation, shadows, nevoa, nevoa_auto, nevoa_alcance, nevoa_abertura, miniatura_url, created_at'
 const CAMPOS_PASTA = 'id, campaign_id, parent_id, name, color, sort_mode, sort, created_at'
 
 function trocar<T extends { id: string }>(lista: T[], item: T): T[] {

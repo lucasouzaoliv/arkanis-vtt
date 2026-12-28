@@ -13,7 +13,7 @@ const TIPO_DA_FERRAMENTA: Record<string, 'revelar' | 'escurecer' | 'cobrir'> = {
   'nevoa-revelar': 'revelar', 'nevoa-escurecer': 'escurecer', 'nevoa-cobrir': 'cobrir',
 }
 
-export type ConfigNevoa = Pick<Cena, 'nevoa' | 'nevoa_auto' | 'nevoa_alcance'>
+export type ConfigNevoa = Pick<Cena, 'nevoa' | 'nevoa_auto' | 'nevoa_alcance' | 'nevoa_abertura'>
 
 // Ferramentas do mestre: arrastar revela, escurece ou cobre um pedaço do mapa.
 export function useNevoaNoPalco({ cena, mapa, ferramenta, souMestre, nev, pontoNoMapa, escala, pedidoConfig, onConfigurar }: {
@@ -83,6 +83,12 @@ export function useNevoaNoPalco({ cena, mapa, ferramenta, souMestre, nev, pontoN
             <CampoNumero valor={Number(cena.nevoa_alcance)} min={1} max={200} rotulo="Até onde enxergam, em quadrados" onMudar={(v) => onConfigurar?.({ nevoa_alcance: v })} />
           </Campo>
         )}
+        {cena.nevoa_auto && (
+          <Campo rotulo="Abertura da visão" dica="Em graus, pra frente do personagem. 360 = vê em volta toda.">
+            <CampoNumero valor={Number(cena.nevoa_abertura)} min={20} max={360} rotulo="Abertura da visão, em graus" onMudar={(v) => onConfigurar?.({ nevoa_abertura: v })} />
+          </Campo>
+        )}
+        <p className="janela-dica">Pra virar o olhar, selecione o token e arraste o olho que aparece na frente dele. A lanterna vira junto.</p>
         <div className="janela-sim-nao">
           <button type="button" className="janela-botao" disabled={!cena.nevoa} onClick={() => nev.marcar(cena.campaign_id, 'revelar', pontosDaCaixa({ x: -mapa.w, y: -mapa.h, width: mapa.w * 3, height: mapa.h * 3 }))}>
             <FontAwesomeIcon icon={faEye} /> Revelar tudo
@@ -102,6 +108,7 @@ export type Olho = { id: string; cx: number; cy: number; raio: number; pontos: P
 
 const pintar = (lista: Trecho[]) => lista.map((t, i) => <path key={i} d={t.d} fill={t.abre ? '#000' : '#fff'} />)
 
+// Névoa parada: só pra quem não tem WebGL (a de verdade é a NevoaViva).
 // A névoa em si: o preto (nunca visto) e a sombra (já visto, mas não agora). Fica por cima dos
 // tokens, das luzes e dos efeitos. O mestre vê fraquinha, só pra saber o que está coberto.
 export function NevoaDeGuerra({ mapa, areas, olhos, meus, celula, mestre }: {

@@ -37,13 +37,14 @@ import { useEscuridao } from './useEscuridao'
 import { useNevoa, useParedes } from './useCamadaDaCena'
 import { useParedesNoPalco } from './ParedesNoPalco'
 import { NevoaDeGuerra, useNevoaNoPalco, type ConfigNevoa, type Olho } from './NevoaDeGuerra'
+import NevoaViva from './NevoaViva'
 import { chaveDoLugar, faltaExplorar, tokenAparece } from './nevoa'
 import { barreiras, conesComParedes, poligonoDeVisao, type Ponto as PontoDaVisao } from './visao'
 import { useMoldesNoPalco } from './MoldesNoPalco'
 import VisaoDoOcultoNaTela, { useVisaoDoOcultoLigada } from './VisaoDoOcultoNaTela'
 import LoucuraNaTela, { FerimentoNaTela, filtroDaVisao, useLoucuraLigada } from './LoucuraNaTela'
 import { ferimentoDaVida, loucuraDaSanidade, SEM_FERIMENTO, SEM_LOUCURA } from './sanidade'
-import { ajusteDaSeta, setaNoAlcance, caminhoDaLuzUv, caminhoDoCone, coneDaLanterna, conesDosTokens, IMAGEM_LUZ, IMAGEM_NOTA, LANTERNAS, luzCompleta, luzesDoAmbiente, temLuzAmbiente, veNoEscuroNaCena, visaoDoOcultoAtiva, type AjusteLanterna, type Lanterna, type LuzAmbiente } from './luz'
+import { ajusteDaSeta, lanternaNoMapa, olharPara, setaNoAlcance, caminhoDaLuzUv, caminhoDoCone, coneDaLanterna, conesDosTokens, IMAGEM_LUZ, IMAGEM_NOTA, LANTERNAS, luzCompleta, luzesDoAmbiente, temLuzAmbiente, veNoEscuroNaCena, visaoDoOcultoAtiva, type AjusteLanterna, type Lanterna, type LuzAmbiente } from './luz'
 import ConfigurarLuz from './ConfigurarLuz'
 import ConfigurarEfeito from './ConfigurarEfeito'
 import EfeitosNoPalco from './EfeitosNoPalco'
@@ -66,6 +67,7 @@ type Gesto =
   | { tipo: 'mover'; x: number; y: number; ids: string[]; inicio: Record<string, { x: number; y: number }>; dx: number; dy: number }
   | { tipo: 'tamanho'; x: number; y: number; alca: Alca; o: ObjetoCena; ultimo?: CamposObjeto }
   | { tipo: 'girar'; o: ObjetoCena; ultimo?: number }
+  | { tipo: 'olhar'; o: ObjetoCena; ultimo?: AjusteLanterna }
   // Vários selecionados (18/10): a caixa do grupo muda de tamanho ou gira, e todos vão juntos.
   | { tipo: 'tamanhoGrupo'; x: number; y: number; alca: Alca; caixa: Caixa; os: ObjetoCena[]; ultimo?: Record<string, CamposObjeto> }
   | { tipo: 'girarGrupo'; os: ObjetoCena[]; centro: { x: number; y: number }; inicio: number; ultimo?: Record<string, CamposObjeto> }
@@ -242,23 +244,28 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
   const segs = useMemo(() => barreiras(par.paredes), [par.paredes])
   const portasAbertas = useMemo(() => par.paredes.filter((p) => p.aberta).map((p) => p.id), [par.paredes])
   const raioDaVisao = Number(cena?.nevoa_alcance ?? 8) * Math.max(celulaDaVisao.w, celulaDaVisao.h)
+  const aberturaDaVisao = Number(cena?.nevoa_abertura ?? 110)
   // Cada lugar é calculado uma vez só enquanto as paredes não mudam.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const vistas = useMemo(() => new Map<string, PontoDaVisao[]>(), [segs, raioDaVisao])
-  function olharDe(o: ObjetoCena): Olho {
+  const vistas = useMemo(() => new Map<string, PontoDaVisao[]>(), [segs, raioDaVisao, aberturaDaVisao])
+  function olharDe(o: ObjetoCena): Olho & { angulo: number } {
     // Arrastando o próprio token, a visão só muda ao soltar: senão dava pra espiar atrás da parede.
     const g = gesto.current
     const p = g?.tipo === 'mover' && g.inicio[o.id] ? g.inicio[o.id] : o
     const cx = Math.round(p.x + o.width / 2)
     const cy = Math.round(p.y + o.height / 2)
-    const chave = `${cx},${cy}`
+    // Só vê pra frente: a mesma direção da lanterna.
+    const angulo = lanternaNoMapa(o).angulo
+    const emVolta = aberturaDaVisao >= 360
+    const chave = `${cx},${cy},${emVolta ? '' : angulo.toFixed(3)}`
     let pontos = vistas.get(chave)
     if (!pontos) {
       if (vistas.size > 300) vistas.clear()
-      pontos = poligonoDeVisao({ x: cx, y: cy }, raioDaVisao, segs)
+      const abertura = (aberturaDaVisao * Math.PI) / 180
+      pontos = emVolta ? poligonoDeVisao({ x: cx, y: cy }, raioDaVisao, segs) : poligonoDeVisao({ x: cx, y: cy }, raioDaVisao, segs, angulo - abertura / 2, abertura)
       vistas.set(chave, pontos)
     }
-    return { id: o.id, cx, cy, raio: raioDaVisao, pontos }
+    return { id: o.id, cx, cy, raio: raioDaVisao, pontos, angulo }
   }
   const ligada = !!cena?.nevoa
   const nevoaSozinha = ligada && !!cena?.nevoa_auto
@@ -274,17 +281,17 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
   useEffect(() => {
     if (!nevoaSozinha) return
     const t = setTimeout(() => {
-      if (gesto.current?.tipo === 'mover') return
+      if (gesto.current && ['mover', 'olhar', 'girar'].includes(gesto.current.tipo)) return
       for (const o of tokensDe(quemRevela.split(','))) {
         if (obj.noAr.current.has(o.id)) continue
         const v = olharDe(o)
-        const chave = chaveDoLugar({ x: v.cx, y: v.cy }, celulaDaVisao, v.raio, portasAbertas)
+        const chave = chaveDoLugar({ x: v.cx, y: v.cy }, celulaDaVisao, v.raio, portasAbertas, { angulo: v.angulo, abertura: aberturaDaVisao })
         if (faltaExplorar(chave, nev.areas)) nev.explorar(chave, v.pontos)
       }
     }, 500)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [nevoaSozinha, quemRevela, objetos, segs, portasAbertas, raioDaVisao, nev.areas])
+  }, [nevoaSozinha, quemRevela, objetos, segs, portasAbertas, raioDaVisao, aberturaDaVisao, nev.areas])
 
   const visiveis = objetos.filter((o) => veTudo || (o.layer !== 'mestre' && !o.so_uv && o.image_url !== IMAGEM_LUZ && o.image_url !== IMAGEM_EFEITO && !naNevoa(o)))
 
@@ -694,6 +701,13 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
     palcoRef.current?.setPointerCapture(e.pointerId)
   }
 
+  function pegarOlhar(e: React.PointerEvent, o: ObjetoCena) {
+    if (e.button !== 0) return
+    e.stopPropagation()
+    gesto.current = { tipo: 'olhar', o }
+    palcoRef.current?.setPointerCapture(e.pointerId)
+  }
+
   function pegarAlcaDoGrupo(e: React.PointerEvent, os: ObjetoCena[], alca: Alca) {
     if (e.button !== 0) return
     e.stopPropagation()
@@ -763,6 +777,9 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
       const dy = (e.clientY - g.y) / vista.escala
       g.ultimo = redimensionarPorAlca(g.o, g.alca, dx, dy)
       obj.alterarVarios({ [g.o.id]: g.ultimo }, false)
+    } else if (g.tipo === 'olhar') {
+      g.ultimo = olharPara(g.o, pontoNoMapa(e.clientX, e.clientY), e.shiftKey)
+      obj.alterarVarios({ [g.o.id]: { lanterna_ajuste: g.ultimo } }, false)
     } else {
       const p = pontoNoMapa(e.clientX, e.clientY)
       g.ultimo = anguloAte(g.o, p.x, p.y, e.shiftKey)
@@ -857,6 +874,17 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
       historico.current = registrar(historico.current, { tipo: 'alterar', antes: Object.fromEntries(g.os.map((o) => [o.id, camposAtuais(o, depois[o.id])])), depois })
       setVersaoHistorico((v) => v + 1)
       await obj.alterarVarios(depois)
+      return
+    }
+    if (g.tipo === 'olhar') {
+      if (!g.ultimo) return
+      const antes = { [g.o.id]: { lanterna_ajuste: g.o.lanterna_ajuste ?? null } }
+      const depois = { [g.o.id]: { lanterna_ajuste: g.ultimo } }
+      obj.alterarVarios(depois, souMestre)
+      if (souMestre) {
+        historico.current = registrar(historico.current, { tipo: 'alterar', antes, depois })
+        setVersaoHistorico((v) => v + 1)
+      } else if (!(await obj.olharComoJogador(g.o.id, g.ultimo.angulo))) obj.alterarVarios(antes, false)
       return
     }
     // Jogador (dono do token): grava pela função do banco, que só mexe na caixa e no giro.
@@ -1341,7 +1369,30 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
           {!veTudo && !veNoEscuro && <LuzesNoPalco mapa={mapa} souMestre={false} nivel={cena.darkness} areas={esc.areas} cones={cones} celula={celula} sobreTokens />}
 
           {/* Névoa de guerra: por cima dos tokens, das luzes e dos efeitos. */}
-          {ligada && <NevoaDeGuerra mapa={mapa} areas={nev.areas} olhos={olhos} meus={meusNaCena} celula={celula} mestre={veTudo} />}
+          {ligada && (
+            <NevoaViva
+              mapa={mapa} areas={nev.areas} olhos={olhos} meus={meusNaCena} celula={celula} mestre={veTudo}
+              reserva={<NevoaDeGuerra mapa={mapa} areas={nev.areas} olhos={olhos} meus={meusNaCena} celula={celula} mestre={veTudo} />}
+            />
+          )}
+
+          {/* O olho na frente do token: arrastar vira o olhar e a lanterna. */}
+          {unico && !unico.locked && unico.layer === 'token' && ((nevoaSozinha && !!unico.character_id) || !!unico.lanterna) && (() => {
+            const a = lanternaNoMapa(unico).angulo
+            const d = Math.max(unico.width, unico.height) / 2 + 30 / vista.escala
+            return (
+              <span
+                className="mesa-olhar"
+                role="button"
+                aria-label="Virar o olhar"
+                title="Arraste pra virar o olhar (a lanterna vai junto). Shift: de 45 em 45 graus"
+                style={{ left: unico.x + unico.width / 2 + Math.cos(a) * d, top: unico.y + unico.height / 2 + Math.sin(a) * d, transform: `translate(-50%, -50%) scale(${1 / vista.escala})` }}
+                onPointerDown={(e) => pegarOlhar(e, unico)}
+              >
+                <FontAwesomeIcon icon={faEye} />
+              </span>
+            )
+          })()}
 
           {/* Alças de tamanho e a bolinha de girar, por cima de tudo (12.8) */}
           {unico && !unico.locked && (

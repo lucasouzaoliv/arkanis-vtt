@@ -19773,3 +19773,5 @@ input.rel-nome-grande:hover, input.rel-nome-grande:focus { border-color: rgba(25
 .mesa-porta:hover { background: #d99a4e; color: #141217; }
 .mesa-porta.aberta { border-color: rgba(232, 232, 236, 0.5); color: #e8e8ec; opacity: 0.75; }
 .mesa-porta.aberta:hover { background: #e8e8ec; color: #141217; opacity: 1; }
+.mesa-olhar { position: absolute; z-index: 6; width: 28px; height: 28px; display: grid; place-items: center; border: 1px solid rgba(232, 232, 236, 0.6); border-radius: 50%; background: rgba(20, 18, 23, 0.9); color: #e8e8ec; font-size: 13px; cursor: grab; }
+.mesa-olhar:hover { background: #e8e8ec; color: #141217; }

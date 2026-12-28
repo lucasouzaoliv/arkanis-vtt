@@ -81,3 +81,13 @@ describe('desenhar paredes', () => {
     expect(abrirVao([parede('a', 0, 0, 300, 0)], { x: 100, y: 90 }, { x: 200, y: 90 }, 15).tirar).toEqual([])
   })
 })
+
+describe('visão em cone', () => {
+  it('vê na frente e não vê nas costas', () => {
+    const ab = (110 * Math.PI) / 180
+    const v = poligonoDeVisao({ x: 0, y: 0 }, 100, [], -ab / 2, ab)
+    expect(dentroDoPoligono({ x: 50, y: 0 }, v)).toBe(true)
+    expect(dentroDoPoligono({ x: -20, y: 0 }, v)).toBe(false)
+    expect(dentroDoPoligono({ x: 0, y: 50 }, v)).toBe(false)
+  })
+})

@@ -155,6 +155,12 @@ export function useObjetos(cenaId: string | null, onPing: (p: Ping) => void) {
     return !error
   }, [])
 
+  // Dono do token vira o olhar pela função do banco (não liga a lanterna).
+  const olharComoJogador = useCallback(async (id: string, angulo: number) => {
+    const { error } = await supabase.rpc('virar_olhar', { p_id: id, p_angulo: angulo })
+    return !error
+  }, [])
+
   // Jogador exclui o próprio token pela função do banco, que confere se é dele.
   const excluirComoJogador = useCallback(async (ids: string[]) => {
     if (!ids.length) return true
@@ -174,5 +180,5 @@ export function useObjetos(cenaId: string | null, onPing: (p: Ping) => void) {
     await supabase.from('scene_tokens').delete().in('id', ids)
   }, [])
 
-  return { objetos, noAr, criar, criarVarios, alterarVarios, moverComoJogador, transformarComoJogador, virarComoJogador, lanternaComoJogador, ajustarLanternaComoJogador, excluirComoJogador, excluirVarios, transmitirArrasto, pingar, reguas, transmitirRegua, sorteio, sortear, limparSorteio: () => setSorteio(null) }
+  return { objetos, noAr, criar, criarVarios, alterarVarios, moverComoJogador, transformarComoJogador, virarComoJogador, lanternaComoJogador, ajustarLanternaComoJogador, olharComoJogador, excluirComoJogador, excluirVarios, transmitirArrasto, pingar, reguas, transmitirRegua, sorteio, sortear, limparSorteio: () => setSorteio(null) }
 }

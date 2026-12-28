@@ -55,10 +55,14 @@ export function tokenAparece(o: { x: number; y: number; width: number; height: n
 
 // Cada lugar por onde se passou guarda uma área só (meio quadrado de precisão). Porta aberta ou
 // alcance diferente mudam o que se vê dali, então contam como outro lugar.
-export function chaveDoLugar(p: Ponto, celula: { w: number; h: number }, raio: number, portasAbertas: string[]): string {
+export function chaveDoLugar(p: Ponto, celula: { w: number; h: number }, raio: number, portasAbertas: string[], olhar?: { angulo: number; abertura: number }): string {
   let h = 0
   for (const c of [...portasAbertas].sort().join()) h = (h * 31 + c.charCodeAt(0)) >>> 0
-  return `${Math.round((p.x / celula.w) * 2)}:${Math.round((p.y / celula.h) * 2)}:${Math.round(raio)}:${h.toString(36)}`
+  const lugar = `${Math.round((p.x / celula.w) * 2)}:${Math.round((p.y / celula.h) * 2)}:${Math.round(raio)}:${h.toString(36)}`
+  if (!olhar || olhar.abertura >= 360) return lugar
+  // Virar a cabeça também descobre (de 20 em 20 graus).
+  const lado = ((Math.round((olhar.angulo * 180) / Math.PI / 20) % 18) + 18) % 18
+  return `${lugar}:${lado}:${Math.round(olhar.abertura)}`
 }
 
 // Falta guardar esse lugar? (Se o mestre cobriu depois, quem está lá abre de novo.)

@@ -73,6 +73,16 @@ export function lanternaNoMapa(o: TokenDaLanterna): { x: number; y: number; angu
   }
 }
 
+// Vira o olhar (e a lanterna junto) pra um ponto do mapa, sem mexer no lugar nem no alcance da luz.
+export function olharPara(o: TokenDaLanterna, para: { x: number; y: number }, reto = false): AjusteLanterna {
+  let mapa = Math.atan2(para.y - (o.y + o.height / 2), para.x - (o.x + o.width / 2)) / RAD
+  if (reto) mapa = Math.round(mapa / 45) * 45
+  let ang = mapa - o.rotation
+  if (o.flip_h) ang = 180 - ang
+  if (o.flip_v) ang = -ang
+  return { ...(o.lanterna_ajuste ?? AJUSTE_PADRAO), angulo: Math.round((((ang % 360) + 360) % 360) * 10) / 10 }
+}
+
 // Seta desenhada no mapa (de → para) → ajuste no desenho do token.
 export function ajusteDaSeta(o: TokenDaLanterna, de: { x: number; y: number }, para: { x: number; y: number }): AjusteLanterna {
   const giro = o.rotation * RAD

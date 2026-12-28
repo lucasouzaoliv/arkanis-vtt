@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ajusteDaSeta, setaNoAlcance, caminhoDaLuzUv, coneDaLanterna, conesDosTokens, lanternaNoMapa, luzDoObjeto, luzesDoAmbiente, naEscuridao, temLuzAmbiente, temVisaoDoOculto, temVisaoNoEscuro, veNoEscuroNaCena, visaoDoOcultoAtiva } from './luz'
+import { ajusteDaSeta, setaNoAlcance, caminhoDaLuzUv, coneDaLanterna, conesDosTokens, lanternaNoMapa, olharPara, luzDoObjeto, luzesDoAmbiente, naEscuridao, temLuzAmbiente, temVisaoDoOculto, temVisaoNoEscuro, veNoEscuroNaCena, visaoDoOcultoAtiva } from './luz'
 
 const token = { id: 't', x: 0, y: 0, width: 100, height: 100, rotation: 0, layer: 'token' as const }
 const celula = { w: 100, h: 100 }
@@ -166,5 +166,20 @@ describe('efeito da Visão do Oculto', () => {
     expect(visaoDoOcultoAtiva(['kevin'], [fora], temPoder, [area], 0)).toBe(false)
     expect(visaoDoOcultoAtiva(['outro'], [dentro, { ...dentro, character_id: 'outro' }], temPoder, [area], 0)).toBe(false)
     expect(visaoDoOcultoAtiva(['kevin'], [{ ...dentro, layer: 'mestre' }], temPoder, [area], 0)).toBe(false)
+  })
+})
+
+describe('virar o olhar', () => {
+  const base = { id: 't', x: 0, y: 0, width: 100, height: 200, rotation: 0 }
+  it('aponta pro ponto, mesmo com o token virado ou girado', () => {
+    for (const extra of [{}, { flip_h: true }, { flip_v: true }, { rotation: 70 }, { flip_h: true, rotation: 200 }]) {
+      const o = { ...base, ...extra }
+      const l = lanternaNoMapa({ ...o, lanterna_ajuste: olharPara(o, { x: 50, y: 900 }) })
+      expect(Math.sin(l.angulo)).toBeCloseTo(1, 2)
+    }
+  })
+  it('não muda o lugar nem o alcance da lanterna', () => {
+    const o = { ...base, lanterna_ajuste: { ox: 0.8, oy: 0.4, angulo: 0, alcance: 2 } }
+    expect(olharPara(o, { x: -500, y: 100 })).toEqual({ ox: 0.8, oy: 0.4, angulo: 180, alcance: 2 })
   })
 })
