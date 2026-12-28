@@ -18210,6 +18210,22 @@ label.janela-botao {
 }
 
 /* Filtro de iluminação da cena (pedido da Millie, 07/10): luz colorida que não esconde o mapa. */
+/* Efeitos 3D das ações (28/12): desenhado do tamanho da tela, dentro do mapa. */
+.mesa-efeitos3d {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+  z-index: 3; /* junto dos tokens e depois deles; a escuridão e a névoa vêm por cima */
+  max-width: none;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.mesa-efeitos3d.aceso {
+  visibility: visible;
+}
+
 .mesa-filtro-luz {
   position: absolute;
   inset: 0;

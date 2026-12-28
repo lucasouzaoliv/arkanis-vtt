@@ -115,6 +115,14 @@ export function tocarSom(som: Som) {
   tocarArquivo(a, SONS[som], volume)
 }
 
+// A saída dos sons gerados na hora (efeitos 3D da mesa), no volume da pessoa. Sem som: nada.
+export function saidaDeEfeitos(): { ctx: AudioContext; saida: AudioNode; volume: number } | null {
+  const volume = efeitosMudos() ? 0 : lerVolumes().efeitos
+  if (volume <= 0) return null
+  const a = audio()
+  return a ? { ...a, volume } : null
+}
+
 // Toca um arquivo (normalizado). Com maxSegundos, corta ali, sumindo devagar no fim.
 function tocarArquivo(a: { ctx: AudioContext; saida: AudioNode }, arquivo: string, volume: number, maxSegundos?: number) {
   carregar(a.ctx, arquivo).then((s) => {

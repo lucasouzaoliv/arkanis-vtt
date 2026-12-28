@@ -47,17 +47,18 @@ export function nomesDasFontes(c: ConfigCampanha | null | undefined): string[] {
 
 // ---- Interface do usuário (no navegador de cada um) ----
 // loucura: a tela derrete com a SAN baixa (KAN-116); dá pra desligar (enjoo).
+// efeitos: animações 3D dos ataques, itens e rituais no mapa (28/12).
 // visaoOculto: borda dourada e sigilos de quem tem Visão do Oculto dentro da escuridão.
-export type PreferenciasInterface = { escala: number; loucura: boolean; visaoOculto: boolean }
+export type PreferenciasInterface = { escala: number; loucura: boolean; visaoOculto: boolean; efeitos: boolean }
 
-export const INTERFACE_PADRAO: PreferenciasInterface = { escala: 1, loucura: true, visaoOculto: true }
+export const INTERFACE_PADRAO: PreferenciasInterface = { escala: 1, loucura: true, visaoOculto: true, efeitos: true }
 
 const CHAVE_INTERFACE = 'arkanis-interface'
 
 export function lerInterface(): PreferenciasInterface {
   try {
     const p = { ...INTERFACE_PADRAO, ...JSON.parse(localStorage.getItem(CHAVE_INTERFACE) ?? '{}') }
-    return { escala: Math.min(1.4, Math.max(0.75, Number(p.escala) || 1)), loucura: p.loucura !== false, visaoOculto: p.visaoOculto !== false }
+    return { escala: Math.min(1.4, Math.max(0.75, Number(p.escala) || 1)), loucura: p.loucura !== false, visaoOculto: p.visaoOculto !== false, efeitos: p.efeitos !== false }
   } catch {
     return INTERFACE_PADRAO
   }

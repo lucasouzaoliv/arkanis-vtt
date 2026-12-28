@@ -319,6 +319,8 @@ export default function RituaisTab({ character, onGastar, onUpdated }: { charact
     const modeLabel = mode === 'normal' ? '' : mode === 'discente' ? ' (Discente)' : ' (Verdadeiro)'
     const label = `Ritual: ${ritual.name}${modeLabel}`
     const ritualNoChat = { nome: ritual.name, elemento: arma?.elemento ?? ritual.elemento ?? null, imagem: ritual.image_url ?? null }
+    // A animação no mapa: sai do token de quem conjura e vai até os alvos marcados.
+    const efeito = { tipo: 'ritual' as const, nome: ritual.name, elemento: ritualNoChat.elemento, alvos }
 
     if (arma && encanto) {
       const notaArma = `${nota} · ${arma.arma.item} de ${arma.arma.personagem}: ${textoDoEncanto(encanto)}`
@@ -326,6 +328,7 @@ export default function RituaisTab({ character, onGastar, onUpdated }: { charact
       if (session) {
         recordRoll({
           ritual: ritualNoChat,
+          efeito,
           characterId: character.id, userId: session.user.id, campaignId: character.campaign_id, characterName: character.name,
           label, total: 0, detail: '', nota: notaArma, semRolagem: true,
         })
@@ -358,6 +361,7 @@ export default function RituaisTab({ character, onGastar, onUpdated }: { charact
       if (session) {
         recordRoll({
           ritual: ritualNoChat,
+          efeito,
           characterId: character.id, userId: session.user.id, campaignId: character.campaign_id, characterName: character.name,
           label, total: 0, detail: '', nota, semRolagem: true, semChat: true,
         })
@@ -374,6 +378,7 @@ export default function RituaisTab({ character, onGastar, onUpdated }: { charact
       if (session) {
         recordRoll({
           ritual: ritualNoChat,
+          efeito,
           characterId: character.id, userId: session.user.id, campaignId: character.campaign_id, characterName: character.name,
           label, total: rolled.total, detail: `${formula}: ${rolled.rolls.join(', ')}${rolled.modifier ? ` ${rolled.modifier > 0 ? '+' : ''}${rolled.modifier}` : ''}`,
           dice, bonus: rolled.modifier, nota,
@@ -384,6 +389,7 @@ export default function RituaisTab({ character, onGastar, onUpdated }: { charact
       if (session) {
         recordRoll({
           ritual: ritualNoChat,
+          efeito,
           characterId: character.id, userId: session.user.id, campaignId: character.campaign_id, characterName: character.name,
           label, total: 0, detail: '', nota, semRolagem: true,
         })

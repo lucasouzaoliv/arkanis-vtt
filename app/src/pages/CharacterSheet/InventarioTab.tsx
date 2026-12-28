@@ -15,6 +15,10 @@ import { curaDoTexto, textoDosAlvos } from '../Mesa/mira'
 import { textoDoEncanto, type Encanto } from './encantos'
 import { useVersaoDaFicha } from './fichaAoVivo'
 import { RollCard } from './RollResult'
+import { useAuth } from '../../lib/AuthContext'
+import { recordRoll } from '../../lib/rollHistory'
+import { rollDiceFormula } from '../../lib/rules'
+import { efeitoDoItem, gastaAoUsar } from '../Mesa/efeitos/catalogo'
 
 // O <select> nativo abre a lista branca do sistema e sai roxo; este segue a estetica do
 // resto do app, igual aos seletores dos modais.
@@ -83,6 +87,7 @@ export default function InventarioTab({ character, editMode }: { character: Char
   const [modsPara, setModsPara] = useState<InventoryItem | null>(null)
   // Item de cura (Cicatrizante, Alimento energético…) usado no alvo marcado na mesa (12.9).
   const alvos = useAlvosDaMesa(character.campaign_id)
+  const { session } = useAuth()
   const [avisoUso, setAvisoUso] = useState<string | null>(null)
   const [cartaoUso, setCartaoUso] = useState<{ item: string; nota: string } | null>(null)
 
@@ -161,6 +166,29 @@ export default function InventarioTab({ character, editMode }: { character: Char
       return
     }
     setCartaoUso({ item: nome, nota: `Usado em ${textoDosAlvos(alvos)} · enviado pro chat (Curar)` })
+    if (inv.quantity > 1) await supabase.from('character_inventory').update({ quantity: inv.quantity - 1 }).eq('id', inv.id)
+    else await supabase.from('character_inventory').delete().eq('id', inv.id)
+    await loadInventory()
+  }
+
+  // Usar granada, remédio, spray…: vai pro chat (com o dano rolado, se tiver) e acontece no mapa.
+  async function usarComEfeito(inv: InventoryItem, nome: string) {
+    if (!session || !character.campaign_id) {
+      setAvisoUso('Entre numa campanha pra usar o item na mesa.')
+      return
+    }
+    const dano = String(((inv.equipment_items ?? inv.custom_item)?.stats as Record<string, unknown> | null)?.dano ?? '')
+    const r = /\d+d\d+/.test(dano) ? rollDiceFormula(dano) : null
+    const lados = Number(/d(\d+)/i.exec(dano)?.[1] ?? 6)
+    const nota = alvos.length ? `Usado em ${textoDosAlvos(alvos)}` : null
+    await recordRoll({
+      characterId: character.id, userId: session.user.id, campaignId: character.campaign_id, characterName: character.name,
+      label: `${r ? 'Dano' : 'Usou'}: ${nome}`, total: r?.total ?? 0, detail: r ? `${dano}: ${r.rolls.join(', ')}` : '',
+      dice: r?.rolls.map((v) => ({ sides: lados, value: v })), bonus: r?.modifier ?? 0, nota, semRolagem: !r,
+      efeito: { tipo: 'item', nome, alvos },
+    })
+    setCartaoUso({ item: nome, nota: [nota, 'enviado pro chat'].filter(Boolean).join(' · ') })
+    if (!gastaAoUsar(nome)) return
     if (inv.quantity > 1) await supabase.from('character_inventory').update({ quantity: inv.quantity - 1 }).eq('id', inv.id)
     else await supabase.from('character_inventory').delete().eq('id', inv.id)
     await loadInventory()
@@ -366,6 +394,10 @@ export default function InventarioTab({ character, editMode }: { character: Char
                       const cura = curaDoTexto(item.description)
                       return cura ? (
                         <button type="button" className="inv-item-btn" title={alvos.length ? `Usar em ${textoDosAlvos(alvos)}` : 'Marque o alvo na mesa'} onClick={() => usarItem(inv, item.name, cura)}>
+                          Usar
+                        </button>
+                      ) : item.type !== 'arma' && efeitoDoItem(item.name) ? (
+                        <button type="button" className="inv-item-btn" title={alvos.length ? `Usar em ${textoDosAlvos(alvos)}` : 'Marque o alvo na mesa (tecla M em cima do token) ou use em você'} onClick={() => usarComEfeito(inv, item.name)}>
                           Usar
                         </button>
                       ) : null

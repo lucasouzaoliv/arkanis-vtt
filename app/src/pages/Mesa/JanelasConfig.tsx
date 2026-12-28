@@ -93,17 +93,22 @@ export function JanelaInterface({ cor, onCor, onFechar }: { cor: string; onCor: 
   const [escala, setEscala] = useState(lerInterface().escala)
   const [loucura, setLoucura] = useState(lerInterface().loucura)
   const [visaoOculto, setVisaoOculto] = useState(lerInterface().visaoOculto)
+  const [efeitos, setEfeitos] = useState(lerInterface().efeitos)
   const mudar = (v: number) => {
     setEscala(v)
-    salvarInterface({ escala: v, loucura, visaoOculto })
+    salvarInterface({ escala: v, loucura, visaoOculto, efeitos })
   }
   const mudarLoucura = (v: boolean) => {
     setLoucura(v)
-    salvarInterface({ escala, loucura: v, visaoOculto })
+    salvarInterface({ escala, loucura: v, visaoOculto, efeitos })
   }
   const mudarVisaoOculto = (v: boolean) => {
     setVisaoOculto(v)
-    salvarInterface({ escala, loucura, visaoOculto: v })
+    salvarInterface({ escala, loucura, visaoOculto: v, efeitos })
+  }
+  const mudarEfeitos = (v: boolean) => {
+    setEfeitos(v)
+    salvarInterface({ escala, loucura, visaoOculto, efeitos: v })
   }
   return (
     <Janela titulo="Configuração da Interface do Usuário" icone={faSwatchbook} largura={520} onFechar={onFechar}>
@@ -119,6 +124,10 @@ export function JanelaInterface({ cor, onCor, onFechar }: { cor: string; onCor: 
         </Grupo>
         <Grupo titulo="Efeitos na Tela">
           <label className="janela-check">
+            <input type="checkbox" checked={efeitos} onChange={(e) => mudarEfeitos(e.target.checked)} />
+            Animações 3D dos ataques, itens e rituais no mapa
+          </label>
+          <label className="janela-check">
             <input type="checkbox" checked={loucura} onChange={(e) => mudarLoucura(e.target.checked)} />
             Sanidade e vida baixas mexem na tela (escurece, borra, o mapa derrete)
           </label>
@@ -127,7 +136,7 @@ export function JanelaInterface({ cor, onCor, onFechar }: { cor: string; onCor: 
             Visão do Oculto na escuridão (borda dourada e sigilos na tela)
           </label>
         </Grupo>
-        <Rodape onRedefinir={() => { setLoucura(true); setVisaoOculto(true); setEscala(INTERFACE_PADRAO.escala); salvarInterface(INTERFACE_PADRAO) }} />
+        <Rodape onRedefinir={() => { setLoucura(true); setVisaoOculto(true); setEfeitos(true); setEscala(INTERFACE_PADRAO.escala); salvarInterface(INTERFACE_PADRAO) }} />
       </div>
     </Janela>
   )

@@ -3,6 +3,7 @@ import { DIE_COLOR } from '../CharacterSheet/RollResult'
 import type { Mensagem } from './chat'
 import { chavesDe, dadosNovos, notacaoUnica, type Dado } from './dados3d'
 import { tocarSom, tocarSomDeArma } from '../../lib/sons'
+import { somDaArmaReservado } from './efeitos/somReservado'
 import { armaDoRotulo } from '../../lib/somDasArmas'
 import { texturaDoElemento } from './texturasElementais'
 import { ELEMENTOS, NEON } from './elementosDosDados'
@@ -204,7 +205,8 @@ export default function DadosNaTela({ mensagens, estilos = {} }: { mensagens: Me
       const acao = m.acao?.tipo === 'ataque' ? m.acao : null
       const doAtaque = acao && chaves.includes(`${m.id}:ataque`) ? { nome: acao.ataque.nome, dano: acao.ataque.partes[0]?.tipo ?? null, som: acao.ataque.som ?? null } : null
       const daFicha = chaves.includes(`${m.id}:rolagem`) && m.rolagem ? armaDoRotulo(m.rolagem.label) : null
-      fila.current.push({ dados, arma: doAtaque ?? (daFicha ? { nome: daFicha, dano: null, som: m.rolagem?.som ?? null } : null), estilo: estiloCompleto(estilosRef.current[m.user_id]) })
+      // O tiro no mapa (efeito 3D) já toca o som da arma.
+      fila.current.push({ dados, arma: somDaArmaReservado(m.id) ? null : doAtaque ?? (daFicha ? { nome: daFicha, dano: null, som: m.rolagem?.som ?? null } : null), estilo: estiloCompleto(estilosRef.current[m.user_id]) })
     }
     proxima()
     // eslint-disable-next-line react-hooks/exhaustive-deps

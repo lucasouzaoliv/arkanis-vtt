@@ -8,6 +8,8 @@ import EfeitoClimatico from './EfeitoClimatico'
 import SetaDoSorteio from './SetaDoSorteio'
 import NevoaNaTela from './NevoaNaTela'
 import MenuContexto, { type ItemMenu } from './MenuContexto'
+import AcoesNoPalco from './efeitos/AcoesNoPalco'
+import type { Mensagem } from './chat'
 import { itensDeImagem, useMostrarImagem } from './mostrarImagem'
 import Janela, { Campo } from './Janela'
 import {
@@ -78,7 +80,7 @@ type Gesto =
 // Arrastar com o botão direito move o mapa (o esquerdo faz a caixa de seleção), a rodinha dá zoom.
 const TIPO_INTERNO = 'application/x-arkanis-interno'
 
-export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe, meusPersonagens, jogadores, obj, aviso, pings, focoPing, onSoltarImagem, onColocarAtor, onAbrirFicha, variacoesDe, onAbrirVariacoes, onTransformar, ehAmeaca, ferramenta, meusAlvos, outrosAlvos, onAlternarAlvo, onLimparAlvos, combates = [], onAdicionarAoCombate, entraEmCombate, des, pedidoPaleta = 0, pedidoLimpar = 0, sons, pedidoPaletaSom = 0, pedidoLimparSom = 0, pedidoLimparEscuridao = 0, pedidoConfigNevoa = 0, pedidoLimparParedes = 0, personagensDosJogadores = [], onConfigurarNevoa, ehMeuToken, podePingar = true, onInteragir, onColocarItem, itensDaCampanha = [], onEditarItem, podeEditarItem, onColocarPosicionavel, onColocarDaBiblioteca, onGuardarPosicionaveis, onCriarItemDoObjeto, camadaAtiva, alcances = [], deslocamentoDe, turnoDoCombate = null, barrasDe, enxergaNoEscuro, visaoDoOculto, jaNoCombate, documentos = [], onEsconderDocumento, onAcharDocumento, onAbrirDocumento }: {
+export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe, meusPersonagens, jogadores, obj, aviso, pings, focoPing, onSoltarImagem, onColocarAtor, onAbrirFicha, variacoesDe, onAbrirVariacoes, onTransformar, ehAmeaca, ferramenta, meusAlvos, outrosAlvos, onAlternarAlvo, onLimparAlvos, combates = [], onAdicionarAoCombate, entraEmCombate, des, pedidoPaleta = 0, pedidoLimpar = 0, sons, pedidoPaletaSom = 0, pedidoLimparSom = 0, pedidoLimparEscuridao = 0, pedidoConfigNevoa = 0, pedidoLimparParedes = 0, personagensDosJogadores = [], onConfigurarNevoa, ehMeuToken, podePingar = true, onInteragir, onColocarItem, itensDaCampanha = [], onEditarItem, podeEditarItem, onColocarPosicionavel, onColocarDaBiblioteca, onGuardarPosicionaveis, onCriarItemDoObjeto, camadaAtiva, alcances = [], deslocamentoDe, turnoDoCombate = null, barrasDe, enxergaNoEscuro, visaoDoOculto, jaNoCombate, documentos = [], onEsconderDocumento, onAcharDocumento, onAbrirDocumento, mensagens = null }: {
   cena: Cena | null
   souMestre: boolean
   userId: string
@@ -165,6 +167,8 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
   onEsconderDocumento?: (documentoId: string, ponto: { x: number; y: number }) => void
   onAcharDocumento?: (o: ObjetoCena) => void
   onAbrirDocumento?: (documentoId: string) => void
+  // O chat: cada ataque, item e ritual novo vira animação 3D no mapa (28/12).
+  mensagens?: Mensagem[] | null
 }) {
   const palcoRef = useRef<HTMLDivElement>(null)
   const [mapa, setMapa] = useState(MAPA_PADRAO)
@@ -1393,6 +1397,15 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
                 })()}
               </div>
             ))}
+
+          {/* Efeitos 3D das ações: por cima dos tokens, embaixo da escuridão e da névoa. */}
+          <AcoesNoPalco
+            mensagens={mensagens}
+            objetos={objetos}
+            vista={vista}
+            metro={celula.w / (cena.grid_distance || 1.5)}
+            tamanho={() => { const p = palcoRef.current; return p ? { w: p.clientWidth, h: p.clientHeight } : null }}
+          />
 
           {/* Jogador (ou o mestre vendo como jogador): a escuridão cobre também os tokens, então só
               aparece o que a luz pega; os tokens do próprio jogador ficam por cima (bug 26/10). */}

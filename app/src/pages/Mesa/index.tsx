@@ -922,6 +922,7 @@ export default function Mesa() {
     <main className="mesa" style={campanha.accent_color ? ({ '--mesa-destaque': campanha.accent_color } as React.CSSProperties) : undefined}>
       <PalcoCena
         cena={cenas.atual}
+        mensagens={chat.mensagens}
         souMestre={souMestre}
         camadaAtiva={souMestre ? camadaAtiva : undefined}
         alcances={sistemaDe(campanha.system).alcances}

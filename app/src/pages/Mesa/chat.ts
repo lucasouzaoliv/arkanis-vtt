@@ -1,6 +1,7 @@
 // Regras puras do chat da mesa (KAN-47, spec 12.3).
 import type { Acao } from './mira'
 import type { ParteRolada } from '../CharacterSheet/danoDaArma'
+import type { EfeitoDaRolagem } from './efeitos/catalogo'
 
 export type ModoEnvio = 'publico_usuario' | 'privado_mestres' | 'cego_mestres' | 'somente_si' | 'publico_personagem'
 
@@ -27,6 +28,8 @@ export type Rolagem = {
   // Ritual conjurado: textura do elemento e símbolo no cartão (11/10).
   ritual?: { nome?: string | null; elemento?: string | null; imagem?: string | null } | null
   som?: string | null
+  // Ritual ou item usado, e em quem: vira animação no mapa (28/12).
+  efeito?: EfeitoDaRolagem | null
   // Rolagem digitada (/r): a fórmula como a pessoa pediu (2d20kh1 + 1d6 - 3).
   formula?: string
 }

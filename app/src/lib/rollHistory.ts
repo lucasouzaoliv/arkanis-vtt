@@ -1,4 +1,5 @@
 import { supabase } from './supabase'
+import type { EfeitoDaRolagem } from '../pages/Mesa/efeitos/catalogo'
 
 // Dono de cada ficha, pra rolagem sempre sair em nome dele — mesmo quando quem rola é o
 // mestre abrindo a ficha do jogador pela mesa (o banco exige isso).
@@ -48,6 +49,8 @@ export async function recordRoll(params: {
   ritual?: { nome: string; elemento: string | null; imagem: string | null } | null
   // Som de arma que a mesa toca com o dado (13/10).
   som?: string | null
+  // Ritual ou item usado e os alvos marcados: vira animação no mapa (28/12).
+  efeito?: EfeitoDaRolagem | null
 }) {
   if (!(await podeRegistrarNaFicha(params.characterId))) return
   await supabase.from('character_rolls').insert({
@@ -66,6 +69,7 @@ export async function recordRoll(params: {
     partes: params.partes?.length ? params.partes : null,
     ritual: params.ritual ?? null,
     som: params.som ?? null,
+    efeito: params.efeito ?? null,
   })
   window.dispatchEvent(new CustomEvent('vtt-roll-recorded'))
 }
