@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ajusteDaSeta, setaNoAlcance, caminhoDaLuzUv, coneDaLanterna, conesDosTokens, lanternaNoMapa, olharPara, luzDoObjeto, luzesDoAmbiente, naEscuridao, temLuzAmbiente, temVisaoDoOculto, temVisaoNoEscuro, veNoEscuroNaCena, visaoDoOcultoAtiva } from './luz'
+import { ajusteDaSeta, setaNoAlcance, caminhoDaLuzUv, coneDaLanterna, conesDosTokens, lanternaNoMapa, olharAndando, olharPara, luzDoObjeto, luzesDoAmbiente, naEscuridao, temLuzAmbiente, temVisaoDoOculto, temVisaoNoEscuro, veNoEscuroNaCena, visaoDoOcultoAtiva } from './luz'
 
 const token = { id: 't', x: 0, y: 0, width: 100, height: 100, rotation: 0, layer: 'token' as const }
 const celula = { w: 100, h: 100 }
@@ -177,6 +177,12 @@ describe('virar o olhar', () => {
       const l = lanternaNoMapa({ ...o, lanterna_ajuste: olharPara(o, { x: 50, y: 900 }) })
       expect(Math.sin(l.angulo)).toBeCloseTo(1, 2)
     }
+  })
+  it('andando, olha pra onde foi; um ajuste pequeno não vira', () => {
+    expect(olharAndando(base, -100, 0, 30)?.angulo).toBe(180)
+    expect(olharAndando({ ...base, flip_h: true }, -100, 0, 30)?.angulo).toBe(0)
+    expect(olharAndando(base, 0, 100, 30)?.angulo).toBe(90)
+    expect(olharAndando(base, 10, 5, 30)).toBeNull()
   })
   it('não muda o lugar nem o alcance da lanterna', () => {
     const o = { ...base, lanterna_ajuste: { ox: 0.8, oy: 0.4, angulo: 0, alcance: 2 } }

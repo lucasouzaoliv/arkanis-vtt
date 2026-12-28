@@ -44,7 +44,7 @@ import { useMoldesNoPalco } from './MoldesNoPalco'
 import VisaoDoOcultoNaTela, { useVisaoDoOcultoLigada } from './VisaoDoOcultoNaTela'
 import LoucuraNaTela, { FerimentoNaTela, filtroDaVisao, useLoucuraLigada } from './LoucuraNaTela'
 import { ferimentoDaVida, loucuraDaSanidade, SEM_FERIMENTO, SEM_LOUCURA } from './sanidade'
-import { ajusteDaSeta, lanternaNoMapa, olharPara, setaNoAlcance, caminhoDaLuzUv, caminhoDoCone, coneDaLanterna, conesDosTokens, IMAGEM_LUZ, IMAGEM_NOTA, LANTERNAS, luzCompleta, luzesDoAmbiente, temLuzAmbiente, veNoEscuroNaCena, visaoDoOcultoAtiva, type AjusteLanterna, type Lanterna, type LuzAmbiente } from './luz'
+import { ajusteDaSeta, lanternaNoMapa, olharAndando, olharPara, setaNoAlcance, caminhoDaLuzUv, caminhoDoCone, coneDaLanterna, conesDosTokens, IMAGEM_LUZ, IMAGEM_NOTA, LANTERNAS, luzCompleta, luzesDoAmbiente, temLuzAmbiente, veNoEscuroNaCena, visaoDoOcultoAtiva, type AjusteLanterna, type Lanterna, type LuzAmbiente } from './luz'
 import ConfigurarLuz from './ConfigurarLuz'
 import ConfigurarEfeito from './ConfigurarEfeito'
 import EfeitosNoPalco from './EfeitosNoPalco'
@@ -481,23 +481,37 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
     [cena, fazer],
   )
 
+  // Com a névoa ligada, quem anda olha pra onde foi (pedido da Millie, 28/12).
+  const menorPasso = Math.min(celulaDaVisao.w, celulaDaVisao.h) * 0.3
+  const olharesDoPasso = useCallback((ids: string[], dx: number, dy: number) => {
+    const saida: Record<string, { lanterna_ajuste: AjusteLanterna }> = {}
+    if (!nevoaSozinha) return saida
+    for (const o of objetos) {
+      if (!ids.includes(o.id) || o.layer !== 'token' || !o.character_id) continue
+      const lanterna_ajuste = olharAndando(o, dx, dy, menorPasso)
+      if (lanterna_ajuste) saida[o.id] = { lanterna_ajuste }
+    }
+    return saida
+  }, [objetos, nevoaSozinha, menorPasso])
+
   const moverPor = useCallback(
     async (ids: string[], dx: number, dy: number) => {
       const todos = comGrupo(objetos, ids)
+      const olhares = olharesDoPasso(todos, dx, dy)
       if (souMestre) {
         await alterar(Object.fromEntries(todos.map((id) => {
           const o = objetos.find((x) => x.id === id)!
-          return [id, { x: Math.round(o.x + dx), y: Math.round(o.y + dy) }]
+          return [id, { x: Math.round(o.x + dx), y: Math.round(o.y + dy), ...olhares[id] }]
         })))
       } else {
         obj.alterarVarios(Object.fromEntries(todos.map((id) => {
           const o = objetos.find((x) => x.id === id)!
-          return [id, { x: o.x + dx, y: o.y + dy }]
+          return [id, { x: o.x + dx, y: o.y + dy, ...olhares[id] }]
         })), false)
-        await obj.moverComoJogador(ids, dx, dy)
+        await obj.moverComoJogador(ids, dx, dy, olhares)
       }
     },
-    [objetos, souMestre, alterar, obj],
+    [objetos, souMestre, alterar, obj, olharesDoPasso],
   )
 
   // ---- Teclado (12.8 e 12.13) ----
@@ -845,18 +859,21 @@ export default function PalcoCena({ cena, souMestre, userId, nomeUsuario, corDe,
         const o = objetos.find((x) => x.id === id)
         if (o) andadoNoTurno.current[id] = (andadoNoTurno.current[id] ?? 0) + medir([{ x: g.inicio[id].x + o.width / 2, y: g.inicio[id].y + o.height / 2 }, { x: g.inicio[id].x + g.dx + o.width / 2, y: g.inicio[id].y + g.dy + o.height / 2 }], gradeDaRegua()).total
       }
+      const olhares = olharesDoPasso(g.ids, g.dx, g.dy)
+      const antes = Object.fromEntries(g.ids.map((id) => [id, { ...g.inicio[id], ...(olhares[id] ? { lanterna_ajuste: objetos.find((o) => o.id === id)?.lanterna_ajuste ?? null } : {}) }]))
+      const depois = Object.fromEntries(g.ids.map((id) => [id, { x: g.inicio[id].x + g.dx, y: g.inicio[id].y + g.dy, ...olhares[id] }]))
       if (souMestre) {
         // volta pro início e grava pelo histórico (desfazer devolve pra cá)
         historico.current = registrar(historico.current, {
           tipo: 'alterar',
-          antes: Object.fromEntries(g.ids.map((id) => [id, g.inicio[id]])),
-          depois: Object.fromEntries(g.ids.map((id) => [id, { x: g.inicio[id].x + g.dx, y: g.inicio[id].y + g.dy }])),
+          antes,
+          depois,
         })
         setVersaoHistorico((v) => v + 1)
-        await obj.alterarVarios(Object.fromEntries(g.ids.map((id) => [id, { x: g.inicio[id].x + g.dx, y: g.inicio[id].y + g.dy }])))
+        await obj.alterarVarios(depois)
       } else {
-        const ok = await obj.moverComoJogador(g.ids, g.dx, g.dy)
-        if (!ok) obj.alterarVarios(Object.fromEntries(g.ids.map((id) => [id, g.inicio[id]])), false)
+        obj.alterarVarios(depois, false)
+        if (!(await obj.moverComoJogador(g.ids, g.dx, g.dy, olhares))) obj.alterarVarios(antes, false)
       }
       return
     }

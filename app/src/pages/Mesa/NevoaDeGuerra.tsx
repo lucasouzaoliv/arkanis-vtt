@@ -88,7 +88,7 @@ export function useNevoaNoPalco({ cena, mapa, ferramenta, souMestre, nev, pontoN
             <CampoNumero valor={Number(cena.nevoa_abertura)} min={20} max={360} rotulo="Abertura da visão, em graus" onMudar={(v) => onConfigurar?.({ nevoa_abertura: v })} />
           </Campo>
         )}
-        <p className="janela-dica">Pra virar o olhar, selecione o token e arraste o olho que aparece na frente dele. A lanterna vira junto.</p>
+        <p className="janela-dica">O token olha pra onde anda. Pra virar parado, selecione e arraste o olho que aparece na frente dele. A lanterna vira junto.</p>
         <div className="janela-sim-nao">
           <button type="button" className="janela-botao" disabled={!cena.nevoa} onClick={() => nev.marcar(cena.campaign_id, 'revelar', pontosDaCaixa({ x: -mapa.w, y: -mapa.h, width: mapa.w * 3, height: mapa.h * 3 }))}>
             <FontAwesomeIcon icon={faEye} /> Revelar tudo

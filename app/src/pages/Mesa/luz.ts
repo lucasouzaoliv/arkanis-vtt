@@ -83,6 +83,12 @@ export function olharPara(o: TokenDaLanterna, para: { x: number; y: number }, re
   return { ...(o.lanterna_ajuste ?? AJUSTE_PADRAO), angulo: Math.round((((ang % 360) + 360) % 360) * 10) / 10 }
 }
 
+// Andou: olha pra onde foi. Ajeitar o token um pouquinho (menos que o mínimo) não vira.
+export function olharAndando(o: TokenDaLanterna, dx: number, dy: number, minimo: number): AjusteLanterna | null {
+  if (Math.hypot(dx, dy) < minimo) return null
+  return olharPara(o, { x: o.x + o.width / 2 + dx, y: o.y + o.height / 2 + dy })
+}
+
 // Seta desenhada no mapa (de → para) → ajuste no desenho do token.
 export function ajusteDaSeta(o: TokenDaLanterna, de: { x: number; y: number }, para: { x: number; y: number }): AjusteLanterna {
   const giro = o.rotation * RAD

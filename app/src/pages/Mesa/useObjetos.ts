@@ -126,8 +126,10 @@ export function useObjetos(cenaId: string | null, onPing: (p: Ping) => void) {
   }, [])
 
   // Jogador move pela função do banco, que confere a permissão e só mexe na posição.
-  const moverComoJogador = useCallback(async (ids: string[], dx: number, dy: number) => {
-    const { error } = await supabase.rpc('mover_objetos', { p_ids: ids, p_dx: dx, p_dy: dy })
+  const moverComoJogador = useCallback(async (ids: string[], dx: number, dy: number, olhares: Record<string, { lanterna_ajuste: { angulo: number } }> = {}) => {
+    const p = { p_ids: ids, p_dx: dx, p_dy: dy }
+    const viram = Object.entries(olhares).map(([id, c]) => [id, c.lanterna_ajuste.angulo])
+    const { error } = await (viram.length ? supabase.rpc('andar_e_olhar', { ...p, p_olhares: Object.fromEntries(viram) }) : supabase.rpc('mover_objetos', p))
     return !error
   }, [])
 
