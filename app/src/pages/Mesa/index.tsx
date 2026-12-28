@@ -7,6 +7,7 @@ import BarraIcones, { BotaoIcone } from './BarraIcones'
 import PainelConfig from './PainelConfig'
 import PainelSessao from './PainelSessao'
 import EscolherPersonagem from '../../components/EscolherPersonagem'
+import DarFicha from './DarFicha'
 import TrocarPersonagem from '../../components/TrocarPersonagem'
 import PalcoCena from './PalcoCena'
 import PainelCenas, { CriarPasta } from './PainelCenas'
@@ -273,6 +274,7 @@ export default function Mesa() {
   const online = useMemo(() => (pronta ? filtrarConectados(membros, presencas) : []), [pronta, membros, presencas])
   const [criandoAtor, setCriandoAtor] = useState<{ pasta: string | null } | null>(null)
   const [pastaAtor, setPastaAtor] = useState<{ pai: string | null; editando?: Pasta } | null>(null)
+  const [dandoAtor, setDandoAtor] = useState<Ator | null>(null)
   const [propriedadeAtor, setPropriedadeAtor] = useState<string | null>(null)
   const [tokenAtor, setTokenAtor] = useState<string | null>(null)
   const [excluindoAtor, setExcluindoAtor] = useState<string | null>(null)
@@ -1194,6 +1196,7 @@ export default function Mesa() {
                 acoes={{
                   onAbrir: (a) => abrirFicha(a.id),
                   onPropriedade: (a) => setPropriedadeAtor(a.id),
+                  onDar: setDandoAtor,
                   onToken: (a) => setTokenAtor(a.id),
                   onExcluir: (a) => setExcluindoAtor(a.id),
                   onDuplicar: (a) => userId && atores.duplicar(a, userId),
@@ -1598,6 +1601,16 @@ export default function Mesa() {
             setPastaAtor(null)
           }}
           onFechar={() => setPastaAtor(null)}
+        />
+      )}
+
+      {dandoAtor?.character_id && (
+        <DarFicha
+          fichaId={dandoAtor.character_id}
+          nome={dandoAtor.name}
+          jogadores={estado.membros.filter((m) => m.papel !== 'mestre')}
+          onDeu={(jogador) => setEstado((e) => (e.tipo === 'pronta' ? { ...e, membros: e.membros.map((m) => (m.userId === jogador ? { ...m, personagem: dandoAtor.name, personagemId: dandoAtor.character_id } : m)) } : e))}
+          onFechar={() => setDandoAtor(null)}
         />
       )}
 

@@ -15,6 +15,7 @@ export const TIPO_ARRASTO_ATOR = 'application/x-arkanis-ator'
 type Acoes = {
   onAbrir: (a: Ator) => void
   onPropriedade: (a: Ator) => void
+  onDar: (a: Ator) => void
   onToken: (a: Ator) => void
   onExcluir: (a: Ator) => void
   onDuplicar: (a: Ator) => void
@@ -52,6 +53,8 @@ export default function PainelPersonagens({ souMestre, userId, atores, pastas, f
     const itens: ItemMenu[] = [
       { rotulo: 'Editar', icone: faPenToSquare, onClick: () => acoes.onAbrir(a) },
       ...(souMestre && a.tipo !== 'jogador' ? [{ rotulo: 'Configurar Propriedade', icone: faUserGear, onClick: () => acoes.onPropriedade(a) } as ItemMenu] : []),
+      // Ficha de jogador que ainda é do mestre (as da mesa pronta): entrega pra quem vai jogar.
+      ...(souMestre && a.tipo === 'jogador' && a.character_id && fichas[a.character_id]?.user_id === userId ? [{ rotulo: 'Dar para um jogador', icone: faUserGear, onClick: () => acoes.onDar(a) } as ItemMenu] : []),
       { rotulo: 'Configurar Token', icone: faImage, onClick: () => acoes.onToken(a) },
       // A foto da ficha (a redonda) ou, sem ela, o token.
       ...itensDeImagem(imagem, (a.character_id && fichas[a.character_id]?.avatar_url) || (a.creature_id && criaturas[a.creature_id]?.image_url) || miniatura(a), a.name),

@@ -61,6 +61,8 @@ export function useAtores(campanhaId: string | undefined) {
         setAtores((l) => trocar(l, novo))
         // Virou outra criatura (Transformar): busca os dados dela.
         if (novo.creature_id && !conhecidas.current.has(novo.creature_id)) carregarApoio([novo])
+        // Ficha dada a um jogador: mudou de dono.
+        if (novo.tipo === 'jogador') carregarApoio([novo])
       })
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'campaign_actors' }, (p) => {
         const id = (p.old as { id?: string }).id
